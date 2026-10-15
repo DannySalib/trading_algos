@@ -14,7 +14,7 @@ from pathlib import Path
 CACHE_PATH = Path(".cache")
 logger = logging.getLogger(__name__)
 
-from tradingsys.models import RunnerEnviron
+from ..models import RunnerEnviron
 from .data_acquisition import fetch_price_history_cached, get_data_acquisition_client
 from .universe import get_universe_tickers
 from .data_process import construct_data_process
@@ -47,10 +47,6 @@ class Runner:
     @property
     def period(self) -> Period:
         return self._env.period
-
-    @property
-    def max_lookback_days(self) -> int:
-        return max((s.lookback_days for s in self._env.signals), default=0)
 
     @property
     def warmup_rows(self) -> int:
@@ -152,12 +148,7 @@ class Runner:
         )
 
 def _signal_warmup_rows(signal: Signal) -> int:
-    """Rows of history needed before a signal's first valid value.
-
-    lookback + any *_days int args (e.g. skip_days) + 1 for the log-return diff.
-    """
-    extra = sum(
+    return sum(
         v for k, v in signal.function_args.items()
         if k.endswith("_days") and isinstance(v, int) and not isinstance(v, bool)
-    )
-    return signal.lookback_days + extra + 1
+    ) + 1

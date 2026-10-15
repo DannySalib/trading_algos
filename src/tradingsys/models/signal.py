@@ -11,7 +11,6 @@ class Signal(BaseModel):
     name: str
     function_name: str
     function_args: dict[str, Any]
-    lookback_days: int
     data_needs: list[str]
 
     @model_validator(mode="after")

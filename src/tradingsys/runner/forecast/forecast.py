@@ -19,13 +19,13 @@ SignalFunctionFactory = Callable[..., SignalFunction]
 
 class Forecast:
     def __init__(self, signal: Signal):
-        self._name = signal.name
-        
+        self._name = "_".join(
+            [signal.name, *(f"{k}_{v}" for k, v in signal.function_args.items())]
+        ).upper()
         # safe b/c of pydantic validations ahead of time
         function_getter: SignalFunctionFactory = getattr(signal_functions, signal.function_name)
 
         self._signal_function: SignalFunction = function_getter(
-            lookback_days=signal.lookback_days,
             **signal.function_args # this is also safe with model validation 
         )
 

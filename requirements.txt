@@ -5,11 +5,14 @@ certifi==2026.7.22
 cffi==2.1.1
 charset-normalizer==3.5.1
 comm==0.2.3
+contourpy==1.4.0
 cramjam==2.12.1
 curl-cffi==0.16.3
+cycler==0.12.1
 debugpy==1.8.22
 executing==2.2.1
 fastparquet==2026.9.0
+fonttools==4.67.0
 fsspec==2026.9.0
 idna==3.20
 ipykernel==7.3.0
@@ -18,7 +21,9 @@ ipython-pygments-lexers==1.1.1
 jedi==0.20.0
 jupyter-client==8.10.0
 jupyter-core==5.9.1
+kiwisolver==1.5.1
 lxml==6.1.3
+matplotlib==3.11.2
 matplotlib-inline==0.2.2
 multitasking==0.0.13
 nest-asyncio2==1.7.3
@@ -28,6 +33,7 @@ pandas==3.0.6
 parso==0.8.7
 peewee==4.5.1
 pexpect==4.9.0
+pillow==12.3.0
 platformdirs==4.12.0
 prompt-toolkit==3.0.53
 protobuf==7.36.2
@@ -39,6 +45,7 @@ pycparser==3.0
 pydantic==2.13.5
 pydantic-core==2.46.5
 pygments==2.21.0
+pyparsing==3.3.3
 python-dateutil==2.9.0.post0
 pytz==2026.4
 pyzmq==27.2.0

@@ -1,7 +1,7 @@
 {
     "period" : {
-        "t0": "2024-09-25",
-        "tf": "2026-09-25"
+        "t0": "2009-01-01",
+        "tf": "2011-01-01"
     },
     "data_acquisition" : {
         "platform": "yfinance"
@@ -45,9 +45,20 @@
             "name": "absolute_momentum",
             "function_name": "absolute_momentum",
             "function_args": {
-                "skip_days": 5
+                "skip_days": 5,
+                "lookback_days": 15
             },
-            "lookback_days": 15,
+            "data_needs": [
+                "log_returns_close_data"
+            ]
+        },
+        {
+            "name": "absolute_momentum",
+            "function_name": "absolute_momentum",
+            "function_args": {
+                "skip_days": 5,
+                "lookback_days": 25
+            },
             "data_needs": [
                 "log_returns_close_data"
             ]
@@ -55,8 +66,21 @@
         {
             "name": "donchain_breakout",
             "function_name": "donchain_breakout",
-            "function_args": {},
-            "lookback_days": 10,
+            "function_args": {
+                "lookback_days": 10
+            },
+            "data_needs": [
+                "close_data",
+                "high_data",
+                "low_data"
+            ]
+        },
+        {
+            "name": "donchain_breakout",
+            "function_name": "donchain_breakout",
+            "function_args": {
+                "lookback_days": 25
+            },
             "data_needs": [
                 "close_data",
                 "high_data",
@@ -67,7 +91,6 @@
             "name": "all_time_high",
             "function_name": "all_time_high",
             "function_args": {},
-            "lookback_days": 0,
             "data_needs": [
                 "close_data",
                 "high_data"

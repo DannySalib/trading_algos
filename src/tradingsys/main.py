@@ -23,6 +23,7 @@ def main() -> None:
     runner = Runner()
     df = runner.get_unweighted_forecast_data()
     df.to_csv('get_unweighted_forecast_data_output.csv')
+    runner.close_data.to_csv("close.csv")
     print(df)
     
 if __name__ == '__main__':

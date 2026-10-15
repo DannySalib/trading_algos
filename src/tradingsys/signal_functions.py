@@ -25,5 +25,6 @@ def all_time_high():
     def calculation(
             high_data: pd.DataFrame | pd.Series,
             close_data: pd.DataFrame | pd.Series):
-        return close_data / high_data.cummax() - 1
+        rolling_high = high_data.shift().cummax()
+        return close_data / rolling_high - 1
     return calculation
