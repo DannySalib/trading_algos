@@ -62,6 +62,16 @@
                 "high_data",
                 "low_data"
             ]
+        },
+        {
+            "name": "all_time_high",
+            "function_name": "all_time_high",
+            "function_args": {},
+            "lookback_days": 0,
+            "data_needs": [
+                "close_data",
+                "high_data"
+            ]
         }
     ]
 }
