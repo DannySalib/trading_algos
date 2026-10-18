@@ -21,10 +21,3 @@ def donchain_breakout(lookback_days: int):
         return (close_data - rolling_mid) / channel_width
     return calculation
 
-def all_time_high():
-    def calculation(
-            high_data: pd.DataFrame | pd.Series,
-            close_data: pd.DataFrame | pd.Series):
-        rolling_high = high_data.shift().cummax()
-        return close_data / rolling_high - 1
-    return calculation

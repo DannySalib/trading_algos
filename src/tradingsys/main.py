@@ -3,9 +3,8 @@ from __future__ import annotations
 import logging
 import sys
 
-from tradingsys.runner import Runner
+from tradingsys.forecasting import ForecastGenerator
 
-logger = logging.getLogger(__name__)
 
 def _configure_logging() -> None:
     logging.basicConfig(
@@ -17,14 +16,17 @@ def _configure_logging() -> None:
         ],
     )
 
+
 def main() -> None:
     _configure_logging()
 
-    runner = Runner()
-    df = runner.get_unweighted_forecast_data()
-    df.to_csv('get_unweighted_forecast_data_output.csv')
-    runner.close_data.to_csv("close.csv")
-    print(df)
-    
-if __name__ == '__main__':
+    runner = ForecastGenerator()
+    forecasts = runner.forecasts
+    print(forecasts)
+    forecasts.to_csv("forecasts.csv")
+    runner.ohlcv.close_data.to_csv("close.csv")
+    runner.ohlcv.data.to_csv("ohlcv.csv")
+
+
+if __name__ == "__main__":
     main()

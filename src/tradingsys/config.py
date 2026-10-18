@@ -7,7 +7,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from tradingsys.models.runner_env import RunnerEnviron
+from tradingsys.models.runner_model import SysEnvModel
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 CONFIG_DIR = PROJECT_ROOT / 'config'
@@ -21,7 +21,7 @@ def load_sysenv_data(path: Path = SYSENV_PATH) -> Any:
     with open(path, 'r', encoding="utf-8") as f:
         return json.load(f)
 
-def load_env(path: Path = SYSENV_PATH) -> RunnerEnviron:
+def load_env(path: Path = SYSENV_PATH) -> SysEnvModel:
     """Load and validate the runner environment from a sysenv config file.
 
     Raises:
@@ -41,7 +41,7 @@ def load_env(path: Path = SYSENV_PATH) -> RunnerEnviron:
         raise
 
     try:
-        env = RunnerEnviron.model_validate(env_data)
+        env = SysEnvModel.model_validate(env_data)
     except ValidationError as e:
         for error in e.errors():
             field = ".".join(str(x) for x in error["loc"])

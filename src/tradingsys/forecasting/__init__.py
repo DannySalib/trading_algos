@@ -1,0 +1,1 @@
+from .forecast_generator import ForecastGenerator
