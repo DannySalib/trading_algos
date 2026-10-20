@@ -4,7 +4,7 @@ from tradingsys.models.universe_model import (
     NamedUniverseModel,
     UniverseName,
     UniverseType,
-    UniverseModel as UniverseModel,
+    UniverseModel,
 )
 
 from .universe_source import UniverseSource

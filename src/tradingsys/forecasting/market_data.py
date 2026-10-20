@@ -15,8 +15,7 @@ logger = logging.getLogger(__name__)
 
 VOL_SPAN = 32
 
-
-class OHLCV:
+class MarketData:
     def __init__(
         self,
         client: DataAcquisitionClient,

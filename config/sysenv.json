@@ -1,7 +1,7 @@
 {
     "period" : {
-        "t0": "2018-01-01",
-        "tf": "2019-01-01"
+        "t0": "1994-01-01",
+        "tf": "2026-01-01"
     },
     "data_acquisition" : {
         "platform": "yfinance"
@@ -30,7 +30,7 @@
             "name": "absolute_momentum",
             "function_args": {
                 "skip_days": 5,
-                "lookback_days": [100]
+                "lookback_days": [64, 107, 256]
             },
             "data_needs": [
                 "log_returns_close_data"
@@ -39,7 +39,7 @@
         {
             "name": "donchain_breakout",
             "function_args": {
-                "lookback_days": [100]
+                "lookback_days": [64, 107, 256]
             },
             "data_needs": [
                 "close_data",

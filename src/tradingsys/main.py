@@ -24,8 +24,9 @@ def main() -> None:
     forecasts = runner.forecasts
     print(forecasts)
     forecasts.to_csv("forecasts.csv")
-    runner.ohlcv.close_data.to_csv("close.csv")
-    runner.ohlcv.data.to_csv("ohlcv.csv")
+    runner.market_data.close_data.to_csv("close.csv")
+    runner.market_data.data.to_csv("ohlcv.csv")
+    runner.market_data.log_returns_close_data.to_csv("log_returns.csv")
 
 
 if __name__ == "__main__":

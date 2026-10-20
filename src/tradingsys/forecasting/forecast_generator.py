@@ -11,14 +11,14 @@ from ..models import SysEnvModel
 from ..models.period_model import PeriodModel
 from . import signal
 from .data_acquisition import get_data_acquisition_client
-from .ohlcv import OHLCV, VOL_SPAN
+from .market_data import MarketData, VOL_SPAN
 from .universe import get_universe_tickers
 
 logger = logging.getLogger(__name__)
 
 # TODO configure these
 HOLIDAY_CUSHION_ROWS = 5
-AVG_ABS_MIN_PERIOD = 100
+AVG_ABS_MIN_PERIOD = 500
 FORECAST_LIMIT = 20
 LAG_DAYS = 1
 
@@ -27,10 +27,6 @@ class ForecastGenerator:
     def __init__(self, env: SysEnvModel | None = None):
         self._env = env or load_env()
         self._forecasts = signal.construct_signals(self._env.signals)
-
-    @property
-    def period(self) -> PeriodModel:
-        return self._env.period
 
     @cached_property
     def warmup_rows(self) -> int:
@@ -54,8 +50,8 @@ class ForecastGenerator:
         return get_universe_tickers(self._env.universe)
 
     @cached_property
-    def ohlcv(self) -> OHLCV:
-        return OHLCV(
+    def market_data(self) -> MarketData:
+        return MarketData(
             self.daq_client,
             self.universe_tickers,
             self.padded_period,
@@ -65,10 +61,10 @@ class ForecastGenerator:
     @cached_property
     def forecasts(self) -> pd.DataFrame:
         logger.info("Computing %d forecasts", len(self._forecasts))
-        vol = self.ohlcv.volatility_data
+        vol = self.market_data.volatility_data
         df = pd.concat(
             {
-                f.name: f.create_raw_signal(**{k: self.ohlcv.get(k) for k in f.data_needs}).div(vol)
+                f.name: f.create_raw_signal(**{k: self.market_data.get(k) for k in f.data_needs}).div(vol)
                 for f in self._forecasts
             },
             axis=1,
