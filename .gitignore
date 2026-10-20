@@ -6,3 +6,4 @@ ad_hoc/
 __pycache__/
 notes*
 .vscode/
+_src/
