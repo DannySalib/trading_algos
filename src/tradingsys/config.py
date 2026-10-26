@@ -12,7 +12,7 @@ from tradingsys.models.sysenv_model import SysEnvModel
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 CONFIG_DIR = PROJECT_ROOT / 'config'
 SYSENV_PATH = CONFIG_DIR / 'sysenv.json'
-CACHE_PATH = Path(".cache")
+CACHE_PATH = Path(".tradingsyscache")
 
 logger = logging.getLogger(__name__)
 

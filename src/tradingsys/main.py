@@ -15,12 +15,11 @@ def _configure_logging() -> None:
         ],
     )
 
-
 def main() -> None:
     _configure_logging()
 
     tradingsys = system.System()
-    print(tradingsys.forecast.combined_df)
+    print(tradingsys.position.df)
 
 if __name__ == "__main__":
     main()

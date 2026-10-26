@@ -24,6 +24,8 @@ from .market_data import (
     VOL_SPAN,
 )
 
+from .positions.positions import Positions
+
 logger = logging.getLogger(__name__)
 
 # TODO configure these
@@ -55,6 +57,14 @@ class System:
             self.signals,
             self.solver,
             self._env.market_data.period,
+        )
+
+    @cached_property
+    def position(self):
+        return Positions(
+            self.forecast,
+            self._env.position.target_volatility_pct,
+            self.market_data,
         )
 
     ##### Helpers 
