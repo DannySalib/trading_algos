@@ -5,8 +5,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from tradingsys.forecasting import forecast_generator as fg_module
-from tradingsys.forecasting import market_data as md_module
+from tradingsys.forecasting import forecast as fg_module
+from tradingsys.market_data import market_data as md_module
 from tradingsys.models import SysEnvModel
 
 TICKERS = ["AAA", "BBB", "CCC"]
@@ -121,7 +121,7 @@ def build_generator(monkeypatch, master):
     def _build(env=None, master_df=None):
         client = FakeClient(master_df if master_df is not None else master)
         monkeypatch.setattr(fg_module, "get_data_acquisition_client", lambda platform: client)
-        gen = fg_module.ForecastGenerator(env or make_env())
+        gen = fg_module.Forecast(env or make_env())
         gen.__dict__["daq_client"] = client  # bind now; cached_property would otherwise resolve lazily
         return gen, client
 

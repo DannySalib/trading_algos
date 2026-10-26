@@ -6,10 +6,13 @@ from functools import cached_property
 import numpy as np
 import pandas as pd
 
-from ..models.data_process_model import DataProcessModel
 from ..models.period_model import PeriodModel
+from ..models.market_data_model import MarketDataModel
 from .data_acquisition import DataAcquisitionClient, fetch_price_history_cached
+from .data_process import DataProcess
+from .data_acquisition import construct_data_acquisition_client 
 from .data_process import construct_data_process
+from .universe import get_universe_tickers
 
 logger = logging.getLogger(__name__)
 
@@ -18,20 +21,21 @@ VOL_SPAN = 32
 class MarketData:
     def __init__(
         self,
-        client: DataAcquisitionClient,
+        daq_client: DataAcquisitionClient,
         tickers: list[str],
         period: PeriodModel,
-        data_process: DataProcessModel,
+        data_processes: list[DataProcess],
     ):
-        self._client = client
+        
+        self._daq_client = daq_client
         self._tickers = tickers
         self._period = period
-        self._data_process = data_process
+        self._data_processes = data_processes
 
     @cached_property
     def data(self) -> pd.DataFrame:
-        df = fetch_price_history_cached(self._client, self._tickers, self._period)
-        for process in construct_data_process(self._data_process):
+        df = fetch_price_history_cached(self._daq_client, self._tickers, self._period)
+        for process in self._data_processes:
             df = process(df)
         logger.info(
             "Price data ready | rows: %d | tickers kept: %d/%d",

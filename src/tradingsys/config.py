@@ -7,7 +7,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from tradingsys.models.runner_model import SysEnvModel
+from tradingsys.models.sysenv_model import SysEnvModel
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 CONFIG_DIR = PROJECT_ROOT / 'config'
@@ -52,5 +52,5 @@ def load_env(path: Path = SYSENV_PATH) -> SysEnvModel:
             )
         raise
     
-    logger.info("Loaded environment for period %s to %s", env.period.t0, env.period.tf)
+    logger.info("Loaded environment for period %s to %s", env.market_data.period.t0, env.market_data.period.tf)
     return env

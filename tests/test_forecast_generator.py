@@ -8,8 +8,8 @@ from pandas.tseries.holiday import USFederalHolidayCalendar
 from pandas.tseries.offsets import CustomBusinessDay
 
 from tests.conftest import FakeClient, MASTER_END, MASTER_START, T0, TF, TICKERS, make_env, make_master_prices
-from tradingsys.forecasting import forecast_generator as fg
-from tradingsys.forecasting.market_data import VOL_SPAN
+from tradingsys.forecasting import forecast as fg
+from tradingsys.market_data.market_data import VOL_SPAN
 
 MOM_ONLY = [
     {"name": "absolute_momentum",

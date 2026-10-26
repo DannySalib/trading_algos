@@ -15,7 +15,7 @@ _OHLC_CACHE = CACHE_PATH / "price_data.parquet"
 logger = logging.getLogger(__name__)
 
 
-def get_data_acquisition_client(platform: DataAcquisitionPlatform) -> DataAcquisitionClient:
+def construct_data_acquisition_client(platform: DataAcquisitionPlatform) -> DataAcquisitionClient:
     match platform:
         case DataAcquisitionPlatform.YFINANCE:
             return YahooFinanceDataAcquisition()

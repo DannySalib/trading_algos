@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 
 from tests.conftest import FakeClient, make_master_prices
-from tradingsys.forecasting.market_data import VOL_SPAN, MarketData
+from tradingsys.market_data.market_data import VOL_SPAN, MarketData
 from tradingsys.models.data_process_model import DataProcessModel
 from tradingsys.models.period_model import PeriodModel
 
@@ -22,7 +22,7 @@ def build(master, tickers=("AAA", "BBB", "CCC"), dp=DP_OFF):
 
 @pytest.fixture(autouse=True)
 def _patch_fetch(monkeypatch):
-    from tradingsys.forecasting import market_data as md
+    from tradingsys.market_data import market_data as md
     monkeypatch.setattr(md, "fetch_price_history_cached",
                         lambda c, t, p: c.fetch_price_history(t, p.t0, p.tf))
 

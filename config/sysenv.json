@@ -1,51 +1,69 @@
 {
-    "period" : {
-        "t0": "1994-01-01",
-        "tf": "2026-01-01"
-    },
-    "data_acquisition" : {
-        "platform": "yfinance"
-    },
-    "universe": {
-        "definition": {
-            "type": "custom",
-            "tickers": [
-                "SHY", "UNG", "USO", "SPY", "DBC", "XLY",
-                "XLB", "DBA", "TLT", "HYG", "EWJ", "XLV",
-                "EWG", "TIP", "XLE", "EEM", "XLK", "UUP",
-                "VNQ", "FXY", "FXI", "QQQ", "EFA", "DIA",
-                "GLD", "XLP", "XLI", "LQD", "EMB", "SLV",
-                "IEF", "EWZ", "XLF", "IWM", "FXE", "XLU"
-            ]
-        }
-    },
-    "data_process" : {
-        "drop_ipo_tickers": true,
-        "drop_all_nan_tickers": true,
-        "keep_close_greater_than_10": true,
-        "keep_average_42d_volume_greater_than_1_million": true
-    },
-    "signals": [
-        {
-            "name": "absolute_momentum",
-            "function_args": {
-                "skip_days": 5,
-                "lookback_days": [64, 107, 256]
-            },
-            "data_needs": [
-                "log_returns_close_data"
-            ]
+    "holiday_cushion_frac": 0.05,
+    "market_data" : {
+        "period" : {
+            "t0": "2020-01-01",
+            "tf": "2026-01-01"
         },
-        {
-            "name": "donchain_breakout",
-            "function_args": {
-                "lookback_days": [64, 107, 256]
-            },
-            "data_needs": [
-                "close_data",
-                "high_data",
-                "low_data"
-            ]
+        "data_acquisition" : {
+            "platform": "yfinance"
+        },
+        "universe": {
+            "definition": {
+                "type": "custom",
+                "tickers": [
+                    "SHY", "UNG", "USO", "SPY", "DBC", "XLY",
+                    "XLB", "DBA", "TLT", "HYG", "EWJ", "XLV",
+                    "EWG", "TIP", "XLE", "EEM", "XLK", "UUP",
+                    "VNQ", "FXY", "FXI", "QQQ", "EFA", "DIA",
+                    "GLD", "XLP", "XLI", "LQD", "EMB", "SLV",
+                    "IEF", "EWZ", "XLF", "IWM", "FXE", "XLU"
+                ]
+            }
+        },
+        "data_process" : {
+            "drop_ipo_tickers": true,
+            "drop_all_nan_tickers": true,
+            "keep_close_greater_than_10": true,
+            "keep_average_42d_volume_greater_than_1_million": true
         }
-    ]
+    },
+    "forecast": {
+        "signals": [
+            {
+                "name": "absolute_momentum",
+                "function_args": {
+                    "skip_days": 5,
+                    "lookback_days": [64, 107, 256]
+                },
+                "data_needs": [
+                    "log_returns_close_data"
+                ]
+            },
+            {
+                "name": "donchain_breakout",
+                "function_args": {
+                    "lookback_days": [64, 107, 256]
+                },
+                "data_needs": [
+                    "close_data",
+                    "high_data",
+                    "low_data"
+                ]
+            }
+        ],
+        "forecast_combine" : {
+            "definition": "optimizer",
+            "function_args": {
+                "solver": "minimum_forecast_variance",
+                "lookback_days": 500,
+                "gap_days": 5,
+                "step_days": 21,
+                "halflife_folds": 4
+            }
+        }
+    },
+    "position": {
+        "target_volatility_pct": 12
+    }
 }

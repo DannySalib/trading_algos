@@ -8,7 +8,6 @@ from ..models.data_process_model import DataProcessModel
 
 DataProcess = Callable[[pd.DataFrame], pd.DataFrame]
 
-
 class DataProcessStep:
     DROP_IPO = "drop_ipo_tickers"
     DROP_ALL_NAN = "drop_all_nan_tickers"

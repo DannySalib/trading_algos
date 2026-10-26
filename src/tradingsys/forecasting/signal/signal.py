@@ -6,7 +6,7 @@ from typing import Callable
 import numpy as np
 import pandas as pd
 
-from ... import signal_functions
+from . import signal_functions
 from ...models.signal_model import SignalModel
 
 logger = logging.getLogger(__name__)

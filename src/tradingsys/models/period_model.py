@@ -26,6 +26,13 @@ class PeriodModel(BaseModel):
     t0: NotFutureDate
     tf: NotFutureDate
 
+    def to_slice(self):
+        return slice(pd.Timestamp(self.t0), pd.Timestamp(self.tf))
+
+    @staticmethod
+    def decremented_date(t: NotFutureDate, n:int):
+        return (pd.Timestamp(t) - BDay(n)).date()
+
     @model_validator(mode="before")
     @classmethod
     def _fill_defaults(cls, data: Any) -> Any:
