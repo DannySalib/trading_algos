@@ -17,6 +17,7 @@ from .universe import get_universe_tickers
 logger = logging.getLogger(__name__)
 
 VOL_SPAN = 32
+TRADING_DAYS = 252 
 
 class MarketData:
     def __init__(
@@ -74,6 +75,12 @@ class MarketData:
     def volatility_data(self) -> pd.DataFrame:
         vol = self.log_returns_close_data.ewm(span=VOL_SPAN, min_periods=VOL_SPAN).std()
         return vol.where(vol > 0)  # zero vol -> NaN, not inf
+
+    @cached_property
+    def volatility_data(self) -> pd.DataFrame:
+        daily = self.log_returns_close_data.ewm(span=VOL_SPAN, min_periods=VOL_SPAN).std()
+        vol = daily * np.sqrt(TRADING_DAYS)            # annualized, same units as vol_tgt_pct / 100
+        return vol.where(vol > 0)                      # zero vol -> NaN, not inf
 
     def get(self, data_need: str) -> pd.DataFrame:
         if not isinstance(getattr(type(self), data_need, None), cached_property):

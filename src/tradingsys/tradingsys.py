@@ -31,8 +31,7 @@ logger = logging.getLogger(__name__)
 # TODO configure these
 HOLIDAY_CUSHION_FRAC = 0.05
 
-
-class System:
+class TradingSys:
     def __init__(self, env: SysEnvModel | None = None):
         self._env = env or load_env()
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import sys
 
-from tradingsys import system
+from .tradingsys import TradingSys
 
 def _configure_logging() -> None:
     logging.basicConfig(
@@ -18,8 +18,12 @@ def _configure_logging() -> None:
 def main() -> None:
     _configure_logging()
 
-    tradingsys = system.System()
-    print(tradingsys.position.df)
+    tradingsys = TradingSys()
+
+    tradingsys.position.df.to_csv('position.csv')
+    tradingsys.market_data.log_returns_close_data.to_csv('log_ret.csv')
+    tradingsys.market_data.close_data.to_csv('close.csv')
+
 
 if __name__ == "__main__":
     main()

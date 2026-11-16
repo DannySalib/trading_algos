@@ -4,16 +4,12 @@ import logging
 from functools import cached_property
 
 import pandas as pd
+import numpy as np 
 
 from ..models.period_model import PeriodModel
 from ..market_data.market_data import MarketData
 from .signal import Signal
 from .solvers import Solver
-
-from . import (
-    signal, 
-    solvers
-)
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +17,7 @@ logger = logging.getLogger(__name__)
 AVG_ABS_MIN_PERIOD = 500
 FORECAST_LIMIT = 20
 LAG_DAYS = 1
-
+MAX_FDM = 2.5
 
 class Forecast:
     def __init__(self, 
@@ -68,7 +64,7 @@ class Forecast:
 
     @cached_property
     def solver_weights(self) -> pd.DataFrame:
-        w = self._solver.weights(
+        w: pd.DataFrame = self._solver.weights(
             forecast_df=self._df.loc[self.solver_period.to_slice()]
         )
         w = w.reindex(self.df.index).ffill()
@@ -76,12 +72,45 @@ class Forecast:
             raise RuntimeError(
                 f"Weights start {w.index[0]} but forecasts start {self.df.index[0]}"
             )
+        # handle nans 
+        w = w.where(self.df.notna(), 0.0)
+        # rescale after handling nans 
+        totals = w.T.groupby(level=1).transform("sum").T
+        w = w.div(totals.where(totals > 0))
         return w
 
     @cached_property
     def combined_df(self) -> pd.DataFrame:
-        df = self.df * self.solver_weights
-        tickers = df.columns.get_level_values(1).unique()
-        ticker_dfs = map(lambda t: df.xs(t, level=1, axis=1), tickers)
-        df = pd.concat([d.sum(axis=1) for d in ticker_dfs], axis=1, keys=tickers)
-        return df.sort_index().loc[self._period.to_slice()]
+        f = self.df
+        w = self.solver_weights # handles nans 
+        # calculate forecast diversification multiplier = 1 / w^T H w where H is correlation matrix 
+        tickers = f.columns.get_level_values(1).unique()
+        fdm = pd.concat(
+            {t: self._fdm(
+                f.xs(t,axis=1,level=1), w.xs(t, axis=1,level=1))
+                for t in tickers},
+            axis=1
+        )
+        raw = (f.fillna(0) * w).T.groupby(level=1).sum(min_count=1).T
+        return (raw * fdm).clip(-FORECAST_LIMIT, FORECAST_LIMIT)
+
+    @staticmethod
+    def _fdm(f: pd.DataFrame, w: pd.DataFrame, max_fdm: float = MAX_FDM) -> pd.Series:
+        """Time-varying FDM for one ticker. f, w: time x rule variations."""
+        H = f.corr().fillna(0).clip(lower=0).to_numpy().copy()
+        np.fill_diagonal(H, 1.0)
+        W = w.fillna(0).to_numpy()
+        var = ((W @ H) * W).sum(axis=1) # w'Hw per date
+        mult = 1.0 / np.sqrt(np.where(var > 0, var, np.nan))
+        return pd.Series(mult, index=f.index).clip(1.0, max_fdm).fillna(1.0)
+
+    # @cached_property
+    # def combined_df(self) -> pd.DataFrame:
+    #     df = self.df * self.solver_weights
+    #     tickers = df.columns.get_level_values(1).unique()
+    #     ticker_dfs = map(lambda t: df.xs(t, level=1, axis=1), tickers)
+    #     df = pd.concat([d.sum(axis=1) for d in ticker_dfs], axis=1, keys=tickers)
+    #     df = df.sort_index().loc[self._period.to_slice()]
+    #     # rescale with diversification multiplier 
+        
+    #     return df
