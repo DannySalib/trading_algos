@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from itertools import product
 from dataclasses import dataclass
-from typing import Any 
+from typing import Any, Callable
 
-from .OHLCV import OHLCV
+from .MarketData import  Market
 from . import SignalFunctions
 
 import pandas as pd 
@@ -19,30 +19,45 @@ class Signal:
             raise ValueError(f'Unknown signal name: {self.name}')
 
     @property
-    def data_getter(self):
+    def data_getter(self) -> Callable[[Market], pd.DataFrame]:
         signal_function = getattr(SignalFunctions, self.name)
 
-        keys, values = zip(*self.args.items())
-        combinations = product(*[
-            v if isinstance(v, list) else [v] for v in values
-        ])
+        arg_combinations = get_combination_args(self.args)
 
         try:
             signal_function_combinations = [
-                signal_function(**dict(zip(keys, combination)))
-                for combination in combinations
+                signal_function(**args)
+                for args in arg_combinations
             ]
         except TypeError as e:
             raise TypeError(f'Unknown function args for {self.name}: {self.args}') from e
 
-        def getter(ohlcv: OHLCV):
-            dfs = [f(ohlcv) for f in signal_function_combinations]
-            return pd.concat([df for df in dfs], axis=1).rename(
-                columns=lambda ticker: f"{self.name.upper()}_{ticker}"
-            )
+        signal_col_names = [
+            self.name.upper() + "_" + "_".join(f"{k}_{v}" for k, v in args.items()).upper()
+            for args in arg_combinations
+        ]
+
+        def getter(market: Market) -> pd.DataFrame:
+            signal_dfs = [
+                f(market) for f in signal_function_combinations
+            ]
+            result = pd.concat(signal_dfs, axis=1, keys=signal_col_names)
+            result.columns = result.columns.swaplevel(0, 1)
+            result.columns.names = ["Ticker", "Signal"]
+            return result
 
         return getter
 
     @property
-    def lookback(self):
-        return max(self.args.get("lookback_days", []), default=0)
+    def lookback(self) -> int:
+        return max(self.args.get("lookback_days", []), default=0)    
+    
+
+def get_combination_args(args: dict[str, Any | list[Any]]) -> list[dict[str, Any]]:
+    # if we have a list of values (ex x=[1,2,...]) get data for [signal(x=1), signal(x=2), ...]
+    keys, values = zip(*args.items())
+    combinations = product(*[
+        v if isinstance(v, list) else [v] for v in values
+    ])
+    return [dict(zip(keys, combo)) for combo in combinations]
+
