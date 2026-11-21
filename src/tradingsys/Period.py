@@ -1,0 +1,47 @@
+
+from __future__ import annotations
+
+from datetime import date, timedelta, datetime
+from typing import Any
+from dataclasses import dataclass
+import pandas  as pd 
+
+@dataclass 
+class Period:
+    t0: date
+    tf: date 
+
+    def __post_init__(self):
+        self.t0 = convert_to_date(self.t0)
+        self.tf = convert_to_date(self.tf)
+        self.t0 = roll_to_latest_bday(self.t0)
+        self.tf = roll_to_latest_bday(self.tf)
+        if self.tf < self.t0:
+            raise ValueError(f'tf {self.tf.strftime()} preceeds t0 {self.t0.strftime()}')
+
+    def to_slice(self):
+        return slice(pd.Timestamp(self.t0), pd.Timestamp(self.tf))
+
+    def padded(self, lookback: int):
+        t0 = roll_to_latest_bday(self.t0 - timedelta(days=lookback))
+        return Period(t0, self.tf)
+
+
+def convert_to_date(t: Any) -> date:
+    if isinstance(t, date): return t
+
+    if t is None: return date.today()
+
+    if isinstance(t, str):
+        try:
+            return datetime.strptime(t, "%Y-%m-%d").date()
+        except ValueError as e:
+            raise ValueError(f'Could not convert date: {e}')
+    
+    # unexcpected dtype
+    raise ValueError(f'Cannot convert {type(t).__name__} to date.')
+
+def roll_to_latest_bday(d: date) -> date:
+    # Subtract 1 day if Saturday (5), 2 days if Sunday (6), else 0
+    offset = max(0, d.weekday() - 4)
+    return d - timedelta(days=offset)
