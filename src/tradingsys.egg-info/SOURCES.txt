@@ -1,7 +1,7 @@
 pyproject.toml
 src/tradingsys/DataAcquisition.py
 src/tradingsys/DataAcquisitionPlatform.py
-src/tradingsys/OHLCV.py
+src/tradingsys/market.py
 src/tradingsys/Period.py
 src/tradingsys/TradingSystemEnvironment.py
 src/tradingsys/Universe.py

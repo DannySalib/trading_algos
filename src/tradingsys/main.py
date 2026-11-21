@@ -4,7 +4,7 @@ from joblib import Memory
 import asyncio 
 
 from .TradingSystemEnvironment import TradingSystemEnvironment
-from .OHLCV import OHLCV
+from .MarketData import  Market
 
 DEFAULT_PATH = Path(__file__).resolve().parent / 'tradingsysenv.json'
 
@@ -19,8 +19,6 @@ def main():
             ... 
     trading_sys_env = TradingSystemEnvironment(**env_data)
 
-    data = trading_sys_env.forecast.data_getter(trading_sys_env.ohlcv)
-    print(data.loc[trading_sys_env.period.to_slice()].index[-1])
-
+    trading_sys_env.forecast.get_forecast_data(trading_sys_env.market)
 if __name__ == '__main__':
     main()

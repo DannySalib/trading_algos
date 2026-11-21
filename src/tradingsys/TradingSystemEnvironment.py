@@ -9,7 +9,7 @@ from .Period import Period
 from .DataAcquisitionPlatform import DataAcquisitionPlatform
 from .Universe import Universe
 from .Forecast import Forecast
-from .OHLCV import OHLCV
+from .MarketData import  Market
 
 memory = Memory("cache", verbose=0)
 
@@ -31,14 +31,13 @@ class TradingSystemEnvironment:
         return self.forecast.lookback
 
     @cached_property
-    def ohlcv(self):
-        return OHLCV(
+    def market(self):
+        return  Market(
             data=get_data(self)
         )
 
-
 @memory.cache
-def get_data(trading_sys_env: TradingSystemEnvironment):
+def get_data(trading_sys_env):
     padded_period = trading_sys_env.period.padded(
         trading_sys_env.lookback
     ) 
