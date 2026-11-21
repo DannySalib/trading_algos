@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd 
 
 BDAYS_IN_YEAR = 252
+BDAYS_IN_MONTH = 23
 
 @dataclass
 class  Market:
@@ -43,4 +44,8 @@ class  Market:
 
   @cached_property
   def volatility(self) -> pd.DataFrame:
-    return self.simple_return.std() * np.sqrt(BDAYS_IN_YEAR)
+    return self.simple_return.rolling(3*BDAYS_IN_MONTH).std() * np.sqrt(BDAYS_IN_YEAR)
+
+  @property
+  def lookback(self):
+    return BDAYS_IN_YEAR

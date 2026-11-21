@@ -10,8 +10,10 @@ from .DataAcquisitionPlatform import DataAcquisitionPlatform
 from .Universe import Universe
 from .Forecast import Forecast
 from .MarketData import  Market
+from .RobCarver import LOOKBACK as RC_LOOKBACK
 
-memory = Memory("cache", verbose=0)
+MEMORY_LOCATION = ".tradingsyscache"
+memory = Memory(MEMORY_LOCATION, verbose=0)
 
 @dataclass
 class TradingSystemEnvironment:
@@ -28,13 +30,21 @@ class TradingSystemEnvironment:
 
     @property
     def lookback(self):
-        return self.forecast.lookback
+        return max(
+            self.forecast.lookback,
+            self.market.lookback,    # always a year regardless of given period 
+            RC_LOOKBACK,
+        )
 
     @cached_property
     def market(self):
         return  Market(
             data=get_data(self)
         )
+
+    @cached_property
+    def forecast_data(self):
+        return self.forecast.get_forecast_data(self.market)
 
 @memory.cache
 def get_data(trading_sys_env):
