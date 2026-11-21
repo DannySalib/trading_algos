@@ -1,29 +1,26 @@
-from __future__ import annotations
+from pathlib import Path 
+import json 
+from joblib import Memory 
+import asyncio 
 
-import logging
-import sys
+from .TradingSystemEnvironment import TradingSystemEnvironment
+from .OHLCV import OHLCV
 
-from .tradingsys import TradingSys
+DEFAULT_PATH = Path(__file__).resolve().parent / 'tradingsysenv.json'
 
-def _configure_logging() -> None:
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-        handlers=[
-            logging.FileHandler("app.log"),
-            logging.StreamHandler(sys.stdout),
-        ],
-    )
+# TODO period start off by one day 
 
-def main() -> None:
-    _configure_logging()
+def main():
+    with open(DEFAULT_PATH, 'r', encoding='utf-8') as f:
+        try:
+            env_data = json.load(f)
+        except FileNotFoundError as e:
+            # TODO 
+            ... 
+    trading_sys_env = TradingSystemEnvironment(**env_data)
 
-    tradingsys = TradingSys()
+    data = trading_sys_env.forecast.data_getter(trading_sys_env.ohlcv)
+    print(data.loc[trading_sys_env.period.to_slice()].index[-1])
 
-    tradingsys.position.df.to_csv('position.csv')
-    tradingsys.market_data.log_returns_close_data.to_csv('log_ret.csv')
-    tradingsys.market_data.close_data.to_csv('close.csv')
-
-
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()
