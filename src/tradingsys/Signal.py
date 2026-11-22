@@ -4,7 +4,7 @@ from itertools import product
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from .MarketData import  Market
+from .Market import  Market
 from . import SignalFunctions
 
 import pandas as pd 

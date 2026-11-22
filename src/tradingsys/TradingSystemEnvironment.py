@@ -1,15 +1,18 @@
 from __future__ import annotations
 
+from typing import Callable
 from dataclasses import dataclass
 from joblib import Memory 
 import asyncio 
 from functools import cached_property
 
+import pandas as pd  
+
 from .Period import Period
 from .DataAcquisitionPlatform import DataAcquisitionPlatform
 from .Universe import Universe
 from .Forecast import Forecast
-from .MarketData import  Market
+from .Market import  Market
 from .RobCarver import LOOKBACK as RC_LOOKBACK
 
 MEMORY_LOCATION = ".tradingsyscache"
@@ -28,6 +31,14 @@ class TradingSystemEnvironment:
         self.universe = Universe(**self.universe)
         self.forecast = Forecast(**self.forecast)
 
+    @cached_property
+    def market(self):
+        return  Market(self.data_getter)
+
+    @cached_property
+    def forecast_data(self):
+        return self.forecast.get_forecast_data(self.market)
+
     @property
     def lookback(self):
         return max(
@@ -36,26 +47,20 @@ class TradingSystemEnvironment:
             RC_LOOKBACK,
         )
 
-    @cached_property
-    def market(self):
-        return  Market(
-            data=get_data(self)
+    @property
+    def data_getter(self) -> Callable[[], pd.DataFrame]:
+        return lambda: get_data(
+            self.universe,
+            self.period.padded(self.lookback),
+            self.data_acquisition_platform
         )
 
-    @cached_property
-    def forecast_data(self):
-        return self.forecast.get_forecast_data(self.market)
-
 @memory.cache
-def get_data(trading_sys_env):
-    padded_period = trading_sys_env.period.padded(
-        trading_sys_env.lookback
-    ) 
-    return asyncio.run(
-        trading_sys_env.data_acquisition_platform.data_getter(
-            trading_sys_env.universe.tickers, 
-            padded_period.t0, 
-            padded_period.tf
+def get_data(universe: Universe, period: Period, platform: DataAcquisitionPlatform):
+    return asyncio.run(platform.data_getter(
+            universe.tickers, 
+            period.t0, 
+            period.tf
         )
     )
 

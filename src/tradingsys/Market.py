@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-
+from typing import Callable
 from dataclasses import dataclass
 from functools import cached_property
 
@@ -12,7 +12,13 @@ BDAYS_IN_MONTH = 23
 
 @dataclass
 class  Market:
-  data: pd.Dataframe 
+  data_getter: Callable[[], pd.DataFrame]
+
+  @cached_property
+  def data(self) -> pd.DataFrame:
+    try:
+      return self.data_getter()
+    except: ... # TODO 
   
   @cached_property
   def open(self) -> pd.DataFrame:
