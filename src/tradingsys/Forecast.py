@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 from .Signal import Signal
-from .MarketData import  Market
+from .Market import  Market
 from .RobCarver import rc_forecast_transform
 
 import pandas as pd 

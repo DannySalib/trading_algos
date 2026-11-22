@@ -1,7 +1,7 @@
 
 from typing import  Callable
 
-from .MarketData import  Market
+from .Market import  Market
 import pandas  as pd 
 
 LOOKBACK = 500
