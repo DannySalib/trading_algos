@@ -3,8 +3,13 @@
         "t0": "2020-01-01",
         "tf": "2026-01-01"
     },
-    "data_acquisition_platform": {
-        "platform": "yfinance"
+    "data_acquisition": {
+        "market": {
+            "client": "yfinance"
+        },
+        "macro_econ": {
+            "client": "fred"
+        }
     },
     "universe": {
         "tickers": [
