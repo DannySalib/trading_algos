@@ -5,15 +5,16 @@ from dataclasses import dataclass
 from joblib import Memory 
 import asyncio 
 from functools import cached_property
+from datetime import date 
 
 import pandas as pd  
 
 from .Period import Period
-from .DataAcquisitionPlatform import DataAcquisitionPlatform
 from .Universe import Universe
 from .Forecast import Forecast
 from .Market import  Market
-from .RobCarver import LOOKBACK as RC_LOOKBACK
+from .DataAcquisition import DataAcquisition
+from .RobCarver import FORECAST_LOOKBACK
 
 MEMORY_LOCATION = ".tradingsyscache"
 memory = Memory(MEMORY_LOCATION, verbose=0)
@@ -21,43 +22,46 @@ memory = Memory(MEMORY_LOCATION, verbose=0)
 @dataclass
 class TradingSystemEnvironment:
     period: Period 
-    data_acquisition_platform: DataAcquisitionPlatform
+    data_acquisition: DataAcquisition
     universe: Universe
     forecast: Forecast
 
     def __post_init__(self):
         self.period = Period(**self.period)
-        self.data_acquisition_platform = DataAcquisitionPlatform(**self.data_acquisition_platform)
+        self.data_acquisition = DataAcquisition(**self.data_acquisition)
         self.universe = Universe(**self.universe)
         self.forecast = Forecast(**self.forecast)
 
     @cached_property
-    def market(self):
-        return  Market(self.data_getter)
+    def market(self) -> Market:
+        return  Market(self.market_data_getter)
 
     @cached_property
-    def forecast_data(self):
+    def forecast_data(self) -> pd.DataFrame:
         return self.forecast.get_forecast_data(self.market)
 
     @property
-    def lookback(self):
+    def lookback(self) -> int:
         return max(
             self.forecast.lookback,
             self.market.lookback,    # always a year regardless of given period 
-            RC_LOOKBACK,
+            FORECAST_LOOKBACK,
         )
 
     @property
-    def data_getter(self) -> Callable[[], pd.DataFrame]:
-        return lambda: get_data(
+    def market_data_getter(self) -> Callable[[], pd.DataFrame]:
+        return lambda: get_market_data(
+            self.data_acquisition.market.data_getter,
             self.universe,
             self.period.padded(self.lookback),
-            self.data_acquisition_platform
         )
 
 @memory.cache
-def get_data(universe: Universe, period: Period, platform: DataAcquisitionPlatform):
-    return asyncio.run(platform.data_getter(
+def get_market_data(
+    market_data_getter: Callable[[list[str], date, date], pd.DataFrame],
+    universe: Universe, 
+    period: Period,) -> pd.DataFrame:
+    return asyncio.run(market_data_getter(
             universe.tickers, 
             period.t0, 
             period.tf

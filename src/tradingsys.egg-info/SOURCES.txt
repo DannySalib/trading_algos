@@ -1,8 +1,10 @@
 pyproject.toml
-src/tradingsys/DataAcquisition.py
-src/tradingsys/DataAcquisitionPlatform.py
-src/tradingsys/market.py
+src/tradingsys/Forecast.py
+src/tradingsys/Market.py
 src/tradingsys/Period.py
+src/tradingsys/RobCarver.py
+src/tradingsys/Signal.py
+src/tradingsys/SignalFunctions.py
 src/tradingsys/TradingSystemEnvironment.py
 src/tradingsys/Universe.py
 src/tradingsys/__init__.py
@@ -11,4 +13,10 @@ src/tradingsys.egg-info/PKG-INFO
 src/tradingsys.egg-info/SOURCES.txt
 src/tradingsys.egg-info/dependency_links.txt
 src/tradingsys.egg-info/entry_points.txt
+src/tradingsys.egg-info/requires.txt
 src/tradingsys.egg-info/top_level.txt
+src/tradingsys/DataAcquisition/DataAcquisition.py
+src/tradingsys/DataAcquisition/MacroEconDataAcquisition.py
+src/tradingsys/DataAcquisition/MarketDataAcquisition.py
+src/tradingsys/DataAcquisition/__init__.py
+src/tradingsys/DataAcquisition/fetch_data.py

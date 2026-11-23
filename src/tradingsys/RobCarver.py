@@ -4,7 +4,7 @@ from typing import  Callable
 from .Market import  Market
 import pandas  as pd 
 
-LOOKBACK = 500
+FORECAST_LOOKBACK = 500
 FORECAST_AVG_ABS_VALUE = 10
 FORECAST_LIMIT = 20
 
@@ -29,7 +29,7 @@ def rc_forecast_transform(forecast_data_getter: Callable[[Market], pd.DataFrame]
 
     df /= vola_df
 
-    avg_abs = df.abs().expanding(LOOKBACK).mean()
+    avg_abs = df.abs().expanding(FORECAST_LOOKBACK).mean()
     scalar = FORECAST_AVG_ABS_VALUE / avg_abs.where(avg_abs > 0)
 
     return (df * scalar).clip(-FORECAST_LIMIT, FORECAST_LIMIT)
