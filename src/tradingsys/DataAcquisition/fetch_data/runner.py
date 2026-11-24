@@ -8,7 +8,6 @@ log = logging.getLogger(__name__)
 
 MAX_RETRIES = 3
 
-
 async def fetch_data(
     jobs: Mapping[str, Callable[[], Any]],
     max_concurrent: int = 2,

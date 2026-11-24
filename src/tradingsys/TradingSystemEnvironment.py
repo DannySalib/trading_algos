@@ -1,25 +1,31 @@
 from __future__ import annotations
 
-from typing import Callable
 from dataclasses import dataclass
 from joblib import Memory 
 import asyncio 
 from functools import cached_property
-from datetime import date 
-
+from pathlib import Path 
+import json 
 import pandas as pd  
+from dotenv import load_dotenv
+
+load_dotenv()
 
 from .Period import Period
 from .Universe import Universe
 from .Forecast import Forecast
-from .Market import  Market
+from .Market import  Market, BDAYS_IN_YEAR
 from .DataAcquisition import DataAcquisition
-from .RobCarver import FORECAST_LOOKBACK
+from .RobCarver import SCALAR_READY_LOOKBACK
+from .MacroEcon import MacroEcon
 
+DEFAULT_PATH = Path(__file__).resolve().parent / 'tradingsysenv.json'
 MEMORY_LOCATION = ".tradingsyscache"
+HOLIDAY_CUSHION_FRAC = 0.05
+
 memory = Memory(MEMORY_LOCATION, verbose=0)
 
-@dataclass
+@dataclass()
 class TradingSystemEnvironment:
     period: Period 
     data_acquisition: DataAcquisition
@@ -32,42 +38,75 @@ class TradingSystemEnvironment:
         self.universe = Universe(**self.universe)
         self.forecast = Forecast(**self.forecast)
 
+    @property
+    def data_market(self) -> pd.DataFrame:
+        return self.market.data.loc[
+            self.period.to_slice()
+        ]
+    
+    @property
+    def data_macro_econ(self) -> pd.DataFrame:
+        return self.macro_econ.data.loc[
+            self.period.to_slice()
+        ]
+    
     @cached_property
-    def market(self) -> Market:
-        return  Market(self.market_data_getter)
+    def data_forecast(self) -> pd.DataFrame:
+        return self.forecast.get_forecast_data(self.market).loc[
+            self.period.to_slice()
+        ]
 
     @cached_property
-    def forecast_data(self) -> pd.DataFrame:
-        return self.forecast.get_forecast_data(self.market)
+    def market(self) -> Market:
+        return  Market(
+            data_getter=lambda:get_market_data(
+                self.data_acquisition,
+                self.period.padded(self.lookback),
+                self.universe
+            )
+        )
+
+    @cached_property
+    def macro_econ(self) -> MacroEcon:
+        return MacroEcon(
+            data_getter=lambda:get_macro_econ_data(
+                self.data_acquisition,
+                self.period,
+            )
+        ) 
 
     @property
     def lookback(self) -> int:
-        return max(
-            self.forecast.lookback,
-            self.market.lookback,    # always a year regardless of given period 
-            FORECAST_LOOKBACK,
+        lookback = (
+            self.forecast.signal_lookback 
+            + SCALAR_READY_LOOKBACK
+            # Pad look back generously for now
+            + (2*BDAYS_IN_YEAR)
         )
+        return lookback + (int(lookback*HOLIDAY_CUSHION_FRAC)+1)
 
-    @property
-    def market_data_getter(self) -> Callable[[], pd.DataFrame]:
-        return lambda: get_market_data(
-            self.data_acquisition.market.data_getter,
-            self.universe,
-            self.period.padded(self.lookback),
-        )
+    @staticmethod
+    def load(path=DEFAULT_PATH) -> TradingSystemEnvironment:
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                env_data = json.load(f)
+            return TradingSystemEnvironment(**env_data)
+        except FileNotFoundError as e:
+            raise FileNotFoundError(f'Could not load trading system environment: {e}')
+        except (TypeError, ValueError) as e:
+            raise ValueError(f'Cannot initialize trading system environmnet: {e}')
 
 @memory.cache
-def get_market_data(
-    market_data_getter: Callable[[list[str], date, date], pd.DataFrame],
-    universe: Universe, 
-    period: Period,) -> pd.DataFrame:
-    return asyncio.run(market_data_getter(
+def get_market_data(data_acquisition, period, universe) -> pd.DataFrame:
+    return asyncio.run(data_acquisition.market.data_getter(
             universe.tickers, 
             period.t0, 
             period.tf
         )
     )
 
-    
-
-    
+@memory.cache 
+def get_macro_econ_data(data_acquisition, period) -> pd.DataFrame:
+    return asyncio.run(
+        data_acquisition.macro_econ.data_getter(period.tf)
+    )

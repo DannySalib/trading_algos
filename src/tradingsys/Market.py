@@ -16,9 +16,7 @@ class  Market:
 
   @cached_property
   def data(self) -> pd.DataFrame:
-    try:
-      return self.data_getter()
-    except: ... # TODO 
+    return self.data_getter()
   
   @cached_property
   def open(self) -> pd.DataFrame:
