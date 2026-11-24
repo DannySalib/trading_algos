@@ -3,18 +3,11 @@ import json
 
 from .TradingSystemEnvironment import TradingSystemEnvironment
 
-DEFAULT_PATH = Path(__file__).resolve().parent / 'tradingsysenv.json'
-
 def main():
-    with open(DEFAULT_PATH, 'r', encoding='utf-8') as f:
-        try:
-            env_data = json.load(f)
-        except FileNotFoundError as e:
-            # TODO 
-            ... 
-    trading_sys_env = TradingSystemEnvironment(**env_data)
+    trading_sys_env = TradingSystemEnvironment.load()
 
-    print(trading_sys_env.forecast_data)
+    trading_sys_env.market.data.to_csv('market_data.csv')
+    trading_sys_env.data_forecast.to_csv('forecast_data.csv')
 
 if __name__ == '__main__':
     main()

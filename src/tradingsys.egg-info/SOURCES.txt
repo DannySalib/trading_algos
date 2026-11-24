@@ -1,5 +1,6 @@
 pyproject.toml
 src/tradingsys/Forecast.py
+src/tradingsys/MacroEcon.py
 src/tradingsys/Market.py
 src/tradingsys/Period.py
 src/tradingsys/RobCarver.py
@@ -19,4 +20,8 @@ src/tradingsys/DataAcquisition/DataAcquisition.py
 src/tradingsys/DataAcquisition/MacroEconDataAcquisition.py
 src/tradingsys/DataAcquisition/MarketDataAcquisition.py
 src/tradingsys/DataAcquisition/__init__.py
-src/tradingsys/DataAcquisition/fetch_data.py
+src/tradingsys/DataAcquisition/fetch_data/__init__.py
+src/tradingsys/DataAcquisition/fetch_data/fetch_macro_econ_data.py
+src/tradingsys/DataAcquisition/fetch_data/fetch_market_data.py
+src/tradingsys/DataAcquisition/fetch_data/runner.py
+test/test_TradingSystemEnvironment.py

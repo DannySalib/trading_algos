@@ -17,7 +17,7 @@ class Forecast:
         self.signals = [Signal(**s) for s in self.signals]
 
     @property
-    def lookback(self) -> int:
+    def signal_lookback(self) -> int:
         return max([s.lookback for s in self.signals], default=0)
 
     @property
