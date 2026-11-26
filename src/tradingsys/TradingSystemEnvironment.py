@@ -19,11 +19,14 @@ from .DataAcquisition import DataAcquisition
 from .RobCarver import SCALAR_READY_LOOKBACK
 from .MacroEcon import MacroEcon
 
+LIVE = True
+# LIVE = False
 DEFAULT_PATH = Path(__file__).resolve().parent / 'tradingsysenv.json'
 MEMORY_LOCATION = ".tradingsyscache"
 HOLIDAY_CUSHION_FRAC = 0.05
 
 memory = Memory(MEMORY_LOCATION, verbose=0)
+if LIVE: memory.clear(warn=True)
 
 @dataclass()
 class TradingSystemEnvironment:
@@ -108,5 +111,5 @@ def get_market_data(data_acquisition, period, universe) -> pd.DataFrame:
 @memory.cache 
 def get_macro_econ_data(data_acquisition, period) -> pd.DataFrame:
     return asyncio.run(
-        data_acquisition.macro_econ.data_getter(period.tf)
+        data_acquisition.macro_econ.data_getter(period.t0, period.tf)
     )
