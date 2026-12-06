@@ -22,9 +22,13 @@ class Period:
     def to_slice(self):
         return slice(pd.Timestamp(self.t0), pd.Timestamp(self.tf))
 
-    def padded(self, lookback: int):
+    def padded(self, lookback: int) -> Period:
+        "returns period [t0-lookback, tf]"
         t0 = roll_to_latest_bday(self.t0 - timedelta(days=lookback))
         return Period(t0, self.tf)
+
+    def during(self, df: pd.DataFrame):
+        return df.loc[self.to_slice()]
 
 
 def convert_to_date(t: Any) -> date:

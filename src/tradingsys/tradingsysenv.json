@@ -3,14 +3,8 @@
         "t0": "2020-01-01",
         "tf": "2026-01-01"
     },
-    "data_acquisition": {
-        "market": {
-            "client": "yfinance"
-        },
-        "macro_econ": {
-            "client": "fred"
-        }
-    },
+    "market_daq_client": "yfinance",
+    "macro_econ_daq_client": "FRED",
     "universe": {
         "tickers": [
             "SHY", "UNG", "USO", "SPY", "DBC", "XLY",
@@ -21,15 +15,13 @@
             "IEF", "EWZ", "XLF", "IWM", "FXE", "XLU"
         ]
     },
-    "forecast": {
-        "signals": [
-            {
-                "name": "absolute_momentum",
-                "args": {
-                    "skip_days": 5,
-                    "lookback_days": [64, 107, 256]
-                }
+    "signals": [
+        {
+            "name": "absolute_momentum",
+            "args": {
+                "skip_days": 5,
+                "lookback_days": [64, 107, 256]
             }
-        ]
-    }
+        }
+    ]
 } 

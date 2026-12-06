@@ -1,22 +1,49 @@
 from __future__ import annotations
 
-from typing import Callable
-from dataclasses import dataclass
 from functools import cached_property
+import asyncio 
+from enum import StrEnum
+from datetime import date   
 
 import numpy as np
 import pandas as pd 
 
+from .Memory import Memory
+from .Period import Period 
+from .Universe import Universe
+
+BATCH_SIZE = 100
 BDAYS_IN_YEAR = 252
 BDAYS_IN_MONTH = 23
 
-@dataclass
+class MarketDataAcquisitionClient(StrEnum):
+    YFINANCE = "yfinance"
+
 class  Market:
-  data_getter: Callable[[], pd.DataFrame]
+  def __init__(self, market_daq_client: MarketDataAcquisitionClient, universe: Universe, period: Period):
+    self._client = market_daq_client
+    self._universe = universe 
+    self._period = period
 
   @cached_property
   def data(self) -> pd.DataFrame:
-    return self.data_getter()
+      try:
+          data_getter = _GETTERS[self._client]
+      except KeyError as e:
+          raise KeyError(
+              f"Can't find data getter for client: {self._client.name}"
+          ) from e
+
+      # Use memory for quick data access during development & testing
+      @Memory.cache
+      def get_data(tickers: list[str], t0: date, tf: date):
+          return asyncio.run(data_getter(tickers, t0, tf))
+
+      return get_data(
+          tuple(self._universe.tickers),
+          self._period.t0,
+          self._period.tf,
+      )
   
   @cached_property
   def open(self) -> pd.DataFrame:
@@ -53,3 +80,14 @@ class  Market:
   @property
   def lookback(self):
     return BDAYS_IN_YEAR
+
+  def during_period(self, df: pd.DataFrame):
+     return self._period.during(df)
+     
+def _get_yfinance_market_data(*args, **kwargs):
+    from .yahoo_finance import get_yfinance_market_data
+    return get_yfinance_market_data(*args, **kwargs)
+
+_GETTERS = {
+    MarketDataAcquisitionClient.YFINANCE: _get_yfinance_market_data,
+}

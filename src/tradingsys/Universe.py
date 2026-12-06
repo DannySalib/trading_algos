@@ -10,8 +10,6 @@ logger = logging.getLogger(__name__)
 
 NASDAQ_URL = "https://www.nasdaqtrader.com/dynamic/symdir/nasdaqlisted.txt"
 
-Ticker = NewType("Ticker", str)
-
 class PredefinedUniverse(StrEnum):
     # predefined universes must have a method that generates the list of stocks it represents
     NASDAQ = 'NASDAQ'
