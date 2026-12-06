@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from joblib import Memory 
-import asyncio 
 from functools import cached_property
 from pathlib import Path 
 import json 
@@ -13,75 +11,75 @@ load_dotenv()
 
 from .Period import Period
 from .Universe import Universe
-from .Forecast import Forecast
-from .Market import  Market, BDAYS_IN_YEAR
-from .DataAcquisition import DataAcquisition
-from .RobCarver import SCALAR_READY_LOOKBACK
-from .MacroEcon import MacroEcon
+from .Forecast import Forecast, SCALAR_READY_LOOKBACK
+from .Market import  Market, MarketDataAcquisitionClient, BDAYS_IN_YEAR
+from .MacroEcon import MacroEcon, MacroEconDataAcquisitionClient
+from .Signal import Signal
+from .Position import Position
+from .Performance import Performance
 
-LIVE = True
-# LIVE = False
 DEFAULT_PATH = Path(__file__).resolve().parent / 'tradingsysenv.json'
-MEMORY_LOCATION = ".tradingsyscache"
 HOLIDAY_CUSHION_FRAC = 0.05
 
-memory = Memory(MEMORY_LOCATION, verbose=0)
-if LIVE: memory.clear(warn=True)
-
-@dataclass()
+@dataclass
 class TradingSystemEnvironment:
     period: Period 
-    data_acquisition: DataAcquisition
     universe: Universe
-    forecast: Forecast
+    signals: list[Signal]
+    market_daq_client: MarketDataAcquisitionClient
+    macro_econ_daq_client: MacroEconDataAcquisitionClient
+
 
     def __post_init__(self):
         self.period = Period(**self.period)
-        self.data_acquisition = DataAcquisition(**self.data_acquisition)
         self.universe = Universe(**self.universe)
-        self.forecast = Forecast(**self.forecast)
-
-    @property
-    def data_market(self) -> pd.DataFrame:
-        return self.market.data.loc[
-            self.period.to_slice()
-        ]
-    
-    @property
-    def data_macro_econ(self) -> pd.DataFrame:
-        return self.macro_econ.data.loc[
-            self.period.to_slice()
-        ]
-    
-    @cached_property
-    def data_forecast(self) -> pd.DataFrame:
-        return self.forecast.get_forecast_data(self.market).loc[
-            self.period.to_slice()
-        ]
+        self.market_daq_client = MarketDataAcquisitionClient(self.market_daq_client)
+        self.macro_econ_daq_client = MacroEconDataAcquisitionClient(self.macro_econ_daq_client)
+        self.signals = [Signal(**s) for s in self.signals]
 
     @cached_property
     def market(self) -> Market:
-        return  Market(
-            data_getter=lambda:get_market_data(
-                self.data_acquisition,
-                self.period.padded(self.lookback),
-                self.universe
-            )
+        market = Market(
+            self.market_daq_client,
+            self.universe,
+            self.period.padded(self.lookback),
         )
-
+        return market
+    
     @cached_property
     def macro_econ(self) -> MacroEcon:
         return MacroEcon(
-            data_getter=lambda:get_macro_econ_data(
-                self.data_acquisition,
-                self.period,
-            )
-        ) 
+            self.macro_econ_daq_client,
+            self.period.padded(lookback=BDAYS_IN_YEAR)
+        )
+
+    @cached_property
+    def forecast(self) -> Forecast:
+        return Forecast(
+            self.signals,
+            self.market,
+        )
+
+    @cached_property
+    def position(self) -> Position:
+        return Position(
+            self.forecast,
+            self.market
+        )
+
+    @cached_property
+    def performance(self) -> Performance:
+        return Performance(
+            self.market,
+            self.position,
+            self.period,
+        )
 
     @property
     def lookback(self) -> int:
+        signal_lookback = max([s.lookback for s in self.signals], default=0)
         lookback = (
-            self.forecast.signal_lookback 
+            signal_lookback 
             + SCALAR_READY_LOOKBACK
             # Pad look back generously for now
             + (2*BDAYS_IN_YEAR)
@@ -99,17 +97,4 @@ class TradingSystemEnvironment:
         except (TypeError, ValueError) as e:
             raise ValueError(f'Cannot initialize trading system environmnet: {e}')
 
-@memory.cache
-def get_market_data(data_acquisition, period, universe) -> pd.DataFrame:
-    return asyncio.run(data_acquisition.market.data_getter(
-            universe.tickers, 
-            period.t0, 
-            period.tf
-        )
-    )
-
-@memory.cache 
-def get_macro_econ_data(data_acquisition, period) -> pd.DataFrame:
-    return asyncio.run(
-        data_acquisition.macro_econ.data_getter(period.t0, period.tf)
-    )
+    
