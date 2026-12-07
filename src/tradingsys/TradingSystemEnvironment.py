@@ -4,7 +4,6 @@ from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path 
 import json 
-import pandas as pd  
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -12,11 +11,13 @@ load_dotenv()
 from .Period import Period
 from .Universe import Universe
 from .Forecast import Forecast, SCALAR_READY_LOOKBACK
-from .Market import  Market, MarketDataAcquisitionClient, BDAYS_IN_YEAR
+from .Market import  Market, MarketDataAcquisitionClient
 from .MacroEcon import MacroEcon, MacroEconDataAcquisitionClient
 from .Signal import Signal
 from .Position import Position
-from .Performance import Performance
+from .Portfolio import Portfolio
+from .BusinessConstants import BDAYS_IN_YEAR    
+from .BenchmarkTicker import BenchmarkTicker
 
 DEFAULT_PATH = Path(__file__).resolve().parent / 'tradingsysenv.json'
 HOLIDAY_CUSHION_FRAC = 0.05
@@ -28,7 +29,7 @@ class TradingSystemEnvironment:
     signals: list[Signal]
     market_daq_client: MarketDataAcquisitionClient
     macro_econ_daq_client: MacroEconDataAcquisitionClient
-
+    benchmark_ticker: BenchmarkTicker 
 
     def __post_init__(self):
         self.period = Period(**self.period)
@@ -36,15 +37,16 @@ class TradingSystemEnvironment:
         self.market_daq_client = MarketDataAcquisitionClient(self.market_daq_client)
         self.macro_econ_daq_client = MacroEconDataAcquisitionClient(self.macro_econ_daq_client)
         self.signals = [Signal(**s) for s in self.signals]
+        self.benchmark_ticker = BenchmarkTicker(self.benchmark_ticker)
 
     @cached_property
     def market(self) -> Market:
-        market = Market(
+        return Market(
             self.market_daq_client,
             self.universe,
             self.period.padded(self.lookback),
+            self.benchmark_ticker,
         )
-        return market
     
     @cached_property
     def macro_econ(self) -> MacroEcon:
@@ -64,15 +66,17 @@ class TradingSystemEnvironment:
     def position(self) -> Position:
         return Position(
             self.forecast,
-            self.market
+            self.market,
+            self.period,
         )
 
     @cached_property
-    def performance(self) -> Performance:
-        return Performance(
+    def portfolio(self) -> Portfolio:
+        return Portfolio(
             self.market,
             self.position,
             self.period,
+            self.benchmark_ticker,
         )
 
     @property
@@ -96,5 +100,3 @@ class TradingSystemEnvironment:
             raise FileNotFoundError(f'Could not load trading system environment: {e}')
         except (TypeError, ValueError) as e:
             raise ValueError(f'Cannot initialize trading system environmnet: {e}')
-
-    

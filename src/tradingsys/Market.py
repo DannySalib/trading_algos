@@ -11,19 +11,26 @@ import pandas as pd
 from .Memory import Memory
 from .Period import Period 
 from .Universe import Universe
+from .BusinessConstants import BDAYS_IN_MONTH, BDAYS_IN_YEAR
+from .BenchmarkTicker import BenchmarkTicker
 
 BATCH_SIZE = 100
-BDAYS_IN_YEAR = 252
-BDAYS_IN_MONTH = 23
 
 class MarketDataAcquisitionClient(StrEnum):
     YFINANCE = "yfinance"
 
 class  Market:
-  def __init__(self, market_daq_client: MarketDataAcquisitionClient, universe: Universe, period: Period):
+  def __init__(self,
+               market_daq_client: MarketDataAcquisitionClient, 
+               universe: Universe, 
+               period: Period,
+               benchmark_ticker: BenchmarkTicker
+    ):
+
     self._client = market_daq_client
     self._universe = universe 
     self._period = period
+    self._benchmark_ticker = benchmark_ticker
 
   @cached_property
   def data(self) -> pd.DataFrame:
@@ -39,8 +46,12 @@ class  Market:
       def get_data(tickers: list[str], t0: date, tf: date):
           return asyncio.run(data_getter(tickers, t0, tf))
 
+      tickers = self._universe.tickers
+      benchmark = self._benchmark_ticker.name
+      tickers = tuple(tickers) if benchmark in tickers else (*tickers, benchmark)
+
       return get_data(
-          tuple(self._universe.tickers),
+          tickers,
           self._period.t0,
           self._period.tf,
       )

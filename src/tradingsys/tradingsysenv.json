@@ -23,5 +23,6 @@
                 "lookback_days": [64, 107, 256]
             }
         }
-    ]
+    ],
+    "benchmark_ticker": "SPY"
 } 
