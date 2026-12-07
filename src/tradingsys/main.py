@@ -8,10 +8,10 @@ def main():
     trading_sys_env = TradingSystemEnvironment.load()
 
     trading_sys_env.period.during(trading_sys_env.market.data).to_csv(f'{DATA_DIR}/market_data.csv')
-    trading_sys_env.period.during(trading_sys_env.forecast.data).to_csv(f'{DATA_DIR}/forecast_data.csv')
-    # trading_sys_env.macro_econ.data.to_csv(f'{DATA_DIR}/macro_econ_data.csv')
-    trading_sys_env.period.during(trading_sys_env.position.data).to_csv(f'{DATA_DIR}/positions_data.csv')
-    trading_sys_env.performance.returns.to_csv(f'{DATA_DIR}/performance_returns.csv')
-    trading_sys_env.performance.equity.to_csv(f'{DATA_DIR}/equity.csv')
+    trading_sys_env.period.during(trading_sys_env.position.data).to_csv(f'{DATA_DIR}/position_data.csv')
+    trading_sys_env.portfolio.equity.to_csv(f'{DATA_DIR}/portfolio_equity.csv')
+    trading_sys_env.portfolio.net_returns.to_csv(f'{DATA_DIR}/portfolio_net_return.csv')
+
+    
 if __name__ == '__main__':
     main()

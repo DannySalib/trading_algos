@@ -1,0 +1,53 @@
+
+
+BDAYS_IN_YEAR = 252
+BDAYS_IN_MONTH = 23
+BPS = 0.01 / 100 
+SEC_RATE = 20.60 / 1_000_000
+FINRA_TAF_PER_SHARE = 0.000166
+FINRA_TAF_CAP = 8.30 
+
+# TODO
+"""
+Regulatory fees are small but real. 
+
+SEC and FINRA fees apply to sell orders only. 
+
+The SEC rate is currently $20.60 per million dollars, effective April 4, 2026, 
+and it resets every year. 
+
+The FINRA TAF is $0.000166 per share, capped at $8.30 per trade. 
+
+The CAT fee is separate and applies to both buys and sells.
+
+Alpaca rounds fees up to the nearest penny, so many tiny daily 
+trades pay more than the formula implies. 
+
+Check Alpaca's current fee schedule before hardcoding any rate. 
+"""
+
+"""
+Spread and slippage are the main cost. 
+
+Carver measures this as the cost of a round trip, 
+divided by annualized risk, in Sharpe-ratio units.
+
+Annual cost is that figure times your annual turnover, 
+and his rules are cheap for futures but not for ETFs.
+
+Small accounts can treat costs as linear in trade count; 
+
+impact only becomes nonlinear at size. 
+
+I'd estimate the spread and slippage from your own Alpaca 
+fills rather than from a published table. 
+
+Daily rebalancing of a continuous vol-targeted weight mostly trades noise. 
+
+Carver recommends position inertia (a buffer around the target),
+ which he says has negligible effect on pre-cost performance,
+ plus a "speed limit" on turnover. 
+ 
+ Buffering has a theoretical basis too: optimal trading under proportional 
+ costs uses a no-trade band around the target. 
+"""
