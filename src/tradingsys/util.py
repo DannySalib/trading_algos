@@ -1,4 +1,10 @@
 
+import pandas as pd 
+import numpy as np 
+from joblib import Memory
+
+MEMORY_LOCATION = ".tradingsyscache"
+LIVE = False
 
 BDAYS_IN_YEAR = 252
 BDAYS_IN_MONTH = 23
@@ -6,6 +12,26 @@ BPS = 0.01 / 100
 SEC_RATE = 20.60 / 1_000_000
 FINRA_TAF_PER_SHARE = 0.000166
 FINRA_TAF_CAP = 8.30 
+
+type numeric = int | float
+type ticker = str  
+type OHLCV = pd.DataFrame
+
+memory = Memory(MEMORY_LOCATION, verbose=0)
+if LIVE: memory.clear(warn=True)
+
+def log_return(close: pd.Series[numeric] | pd.DataFrame) -> pd.Series[numeric] | pd.DataFrame:
+    return np.log(close).diff()
+
+def simple_return(close: pd.Series[numeric] | pd.DataFrame) -> pd.Series[numeric] | pd.DataFrame:
+    return close.pct_change()
+
+def equity(simple_returns: pd.Series[numeric] | pd.DataFrame) -> pd.Series[numeric] | pd.DataFrame:
+    return (1 + simple_returns).cumprod()
+
+
+
+
 
 # TODO
 """

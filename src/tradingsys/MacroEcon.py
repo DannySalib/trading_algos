@@ -18,8 +18,8 @@ import numpy as np
 import pandas as pd 
 
 from .FRED import Observation, get_FRED_macro_econ_data
-from .Memory import Memory
 from .Period import Period
+from . import util
 
 class MacroEconDataAcquisitionClient(StrEnum):
     FRED = "FRED"
@@ -39,7 +39,7 @@ class  MacroEcon:
               f"Can't find data getter for client: {self._client.name}"
           ) from e
 
-      @Memory.cache
+      @util.memory.cache
       def get_data(data_getter, t0, tf, schema_version):
           # schema_version only exists to invalidate stale joblib entries
           return asyncio.run(data_getter(t0, tf))
