@@ -16,8 +16,8 @@ from .MacroEcon import MacroEcon, MacroEconDataAcquisitionClient
 from .Signal import Signal
 from .Position import Position
 from .Portfolio import Portfolio
-from .BusinessConstants import BDAYS_IN_YEAR    
-from .BenchmarkTicker import BenchmarkTicker
+from .util import BDAYS_IN_YEAR    
+from .Benchmark import BenchmarkTicker
 
 DEFAULT_PATH = Path(__file__).resolve().parent / 'tradingsysenv.json'
 HOLIDAY_CUSHION_FRAC = 0.05
@@ -76,7 +76,7 @@ class TradingSystemEnvironment:
             self.market,
             self.position,
             self.period,
-            self.benchmark_ticker,
+            # self.benchmark_ticker,
         )
 
     @property

@@ -1,2 +1,2 @@
 from .TradingSystemEnvironment import TradingSystemEnvironment
-from .Monitor import Monitor
+from .Monitor import TradingSystemEnvironmentMonitor
