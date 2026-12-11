@@ -1,4 +1,5 @@
 
+from functools import reduce
 import pandas as pd 
 import numpy as np 
 from joblib import Memory
@@ -19,6 +20,9 @@ type OHLCV = pd.DataFrame
 
 memory = Memory(MEMORY_LOCATION, verbose=0)
 if LIVE: memory.clear(warn=True)
+
+def pipe(value, *funcs):
+  return reduce(lambda acc, f: f(acc), funcs, value)
 
 def log_return(close: pd.Series[numeric] | pd.DataFrame) -> pd.Series[numeric] | pd.DataFrame:
     return np.log(close).diff()

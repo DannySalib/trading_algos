@@ -14,10 +14,13 @@ from .Forecast import Forecast, SCALAR_READY_LOOKBACK
 from .Market import  Market, MarketDataAcquisitionClient
 from .MacroEcon import MacroEcon, MacroEconDataAcquisitionClient
 from .Signal import Signal
-from .Position import Position
+from .PositionSignal import PositionSignal
 from .Portfolio import Portfolio
 from .util import BDAYS_IN_YEAR    
 from .Benchmark import BenchmarkTicker
+from .Solver import MinimumVarianceSolver
+from .OrderManagementSystem import OrderManagementSystem
+from .Portfolio import  Portfolio
 
 DEFAULT_PATH = Path(__file__).resolve().parent / 'tradingsysenv.json'
 HOLIDAY_CUSHION_FRAC = 0.05
@@ -60,24 +63,35 @@ class TradingSystemEnvironment:
         return Forecast(
             self.signals,
             self.market,
+            self.solver
         )
 
     @cached_property
-    def position(self) -> Position:
-        return Position(
+    def position_signal(self) -> PositionSignal:
+        return PositionSignal(
             self.forecast,
-            self.market,
+            self.market,    # need access to market volatility 
             self.period,
+        )
+
+    @cached_property
+    def order_management_system(self) -> OrderManagementSystem:
+        return OrderManagementSystem(
+            self.position_signal,
+            self.period
         )
 
     @cached_property
     def portfolio(self) -> Portfolio:
         return Portfolio(
+            self.order_management_system,
             self.market,
-            self.position,
             self.period,
-            # self.benchmark_ticker,
         )
+
+    @cached_property
+    def solver(self): 
+        return MinimumVarianceSolver()
 
     @property
     def lookback(self) -> int:

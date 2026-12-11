@@ -6,6 +6,8 @@ from typing import Any
 from dataclasses import dataclass
 import pandas  as pd 
 
+HORIZON = 1
+
 @dataclass 
 class Period:
     t0: date
@@ -29,6 +31,9 @@ class Period:
 
     def during(self, df: pd.DataFrame):
         return df.loc[self.to_slice()]
+
+    def pit(self, df: pd.DataFrame):
+        return df.shift(HORIZON)
 
 
 def convert_to_date(t: Any) -> date:

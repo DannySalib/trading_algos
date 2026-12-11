@@ -101,9 +101,6 @@ class  Market:
   def lookback(self):
     return util.BDAYS_IN_YEAR
 
-  def during(self, df: pd.DataFrame):
-     return self._period.during(df)
-     
 def _get_yfinance_market_data(*args, **kwargs):
     from .yahoo_finance import get_yfinance_market_data
     return get_yfinance_market_data(*args, **kwargs)

@@ -10,7 +10,7 @@ from .Period import Period
 VOLATILITY_TARGET = 0.12 
 MAX_LEVERAGE = 1 # no leverage 
 
-class Position:
+class PositionSignal:
     def __init__(self, forecast: Forecast, market: Market, period: Period):
         self._forecast = forecast
         self._market   = market
@@ -29,3 +29,7 @@ class Position:
         )
         vola_adj = VOLATILITY_TARGET / vola
         return (pos * vola_adj).clip(-MAX_LEVERAGE, MAX_LEVERAGE)
+
+    @cached_property
+    def combined(self):
+        ...

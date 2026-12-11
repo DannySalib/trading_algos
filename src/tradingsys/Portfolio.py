@@ -1,42 +1,41 @@
 
-from .Market import Market
-from .Position import Position
-from .Period import Period
-from .Benchmark import BenchmarkTicker
-from . import util
-
-from dataclasses import dataclass
 from functools import cached_property
 
+from .OrderManagementSystem import OrderManagementSystem
+from .Market import Market 
+from .Period import Period
+from .PositionSignal import PositionSignal
+from . import util
+
 import numpy as np 
-import pandas as pd 
 
 ONE_WAY_BPS = 2.0
 
 class Portfolio:
-    def __init__(self, 
-                 market: Market, 
-                 position: Position, 
+    def __init__(self,
+                 order_management_sys: OrderManagementSystem,
+                 market: Market,
                  period: Period,
-                #  benchmark_ticker: BenchmarkTicker
-        ):
-        self._market  = market 
-        self._position = position
+                 ):
+
         self._period = period 
+        self._market  = market 
+        self._order_management_sys = order_management_sys
 
-    @cached_property
-    def during(self):
-        return During(
-            position = self._period.during(self._position.data),
-            simple_return  = self._period.during(np.exp(self._market.log_return) - 1)
-        )
-
+    # TODO fix all this 
+    # trade system cant look at position signal 
+    # it needs to look at the outcomes of our trades         
     @cached_property
     def simple_return(self):
-        pit_pos = self.during.position.shift()
+        pit_pos = util.pipe(
+            self._posittion_signal.data,
+            self._period.during,
+            self._period.pit
+        )
+        
         tickers = pit_pos.columns.get_level_values(0)
         return (
-            self.during.simple_return
+            self._period.during(self._market.simple_return)
             .reindex(index=pit_pos.index, columns=tickers)
             .set_axis(pit_pos.columns, axis=1)
             * pit_pos
@@ -48,8 +47,8 @@ class Portfolio:
 
     @cached_property
     def traded(self):
-        pos = self.during.position
-        return (pos - pos.shift() * (1 + self.simple_return)).abs() 
+        orders = self._order_management_sys.orders
+        return (orders * (1 + self.simple_return)).abs() 
 
     @cached_property
     def turnover(self):
@@ -60,11 +59,6 @@ class Portfolio:
     def costs(self):
         return self.traded * (ONE_WAY_BPS / 1e4)
     
-    # @property
-    # def turnover(self):
-    #     trades = self.during.position.diff().abs()
-    #     return trades / 2
-
     @cached_property
     def net_returns(self):
         return self.simple_return.sub(self.costs)
@@ -74,7 +68,3 @@ class Portfolio:
         return util.equity(self.net_returns)
 
     
-@dataclass 
-class During:
-    position: pd.DataFrame
-    simple_return: pd.DataFrame
