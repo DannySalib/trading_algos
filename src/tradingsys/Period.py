@@ -1,13 +1,13 @@
 
 from __future__ import annotations
+from lxml.html.builder import DT
 
 from datetime import date, timedelta, datetime
-from typing import Any
 from dataclasses import dataclass
 import pandas  as pd 
 
 HORIZON = 1
-
+DT_FMT = "%Y-%m-%d"
 @dataclass 
 class Period:
     t0: date
@@ -19,7 +19,7 @@ class Period:
         self.t0 = roll_to_latest_bday(self.t0)
         self.tf = roll_to_latest_bday(self.tf)
         if self.tf < self.t0:
-            raise ValueError(f'tf {self.tf.strftime()} preceeds t0 {self.t0.strftime()}')
+            raise ValueError(f'tf {self.tf.strftime(DT_FMT)} preceeds t0 {self.t0.strftime(DT_FMT)}')
 
     def to_slice(self):
         return slice(pd.Timestamp(self.t0), pd.Timestamp(self.tf))
@@ -36,7 +36,7 @@ class Period:
         return df.shift(HORIZON)
 
 
-def convert_to_date(t: Any) -> date:
+def convert_to_date[T](t: T) -> date:
     if isinstance(t, date): return t
 
     if t is None: return date.today()

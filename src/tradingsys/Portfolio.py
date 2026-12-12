@@ -14,12 +14,8 @@ ONE_WAY_BPS = 2.0
 class Portfolio:
     def __init__(self,
                  order_management_sys: OrderManagementSystem,
-                 market: Market,
-                 period: Period,
                  ):
 
-        self._period = period 
-        self._market  = market 
         self._order_management_sys = order_management_sys
 
     # TODO fix all this 
@@ -28,7 +24,7 @@ class Portfolio:
     @cached_property
     def simple_return(self):
         pit_pos = util.pipe(
-            self._posittion_signal.data,
+            self._position_signal.data,
             self._period.during,
             self._period.pit
         )
@@ -66,5 +62,3 @@ class Portfolio:
     @cached_property
     def equity(self):
         return util.equity(self.net_returns)
-
-    

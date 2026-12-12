@@ -14,9 +14,6 @@ SEC_RATE = 20.60 / 1_000_000
 FINRA_TAF_PER_SHARE = 0.000166
 FINRA_TAF_CAP = 8.30 
 
-type numeric = int | float
-type ticker = str  
-type OHLCV = pd.DataFrame
 
 memory = Memory(MEMORY_LOCATION, verbose=0)
 if LIVE: memory.clear(warn=True)
@@ -24,17 +21,14 @@ if LIVE: memory.clear(warn=True)
 def pipe(value, *funcs):
   return reduce(lambda acc, f: f(acc), funcs, value)
 
-def log_return(close: pd.Series[numeric] | pd.DataFrame) -> pd.Series[numeric] | pd.DataFrame:
-    return np.log(close).diff()
+def log_return(close: pd.Series | pd.DataFrame) -> pd.Series | pd.DataFrame:
+    return close.apply(np.log).diff()
 
-def simple_return(close: pd.Series[numeric] | pd.DataFrame) -> pd.Series[numeric] | pd.DataFrame:
+def simple_return(close: pd.Series | pd.DataFrame) -> pd.Series | pd.DataFrame:
     return close.pct_change()
 
-def equity(simple_returns: pd.Series[numeric] | pd.DataFrame) -> pd.Series[numeric] | pd.DataFrame:
+def equity(simple_returns: pd.Series | pd.DataFrame) -> pd.Series | pd.DataFrame:
     return (1 + simple_returns).cumprod()
-
-
-
 
 
 # TODO

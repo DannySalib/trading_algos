@@ -1,8 +1,9 @@
 from __future__ import annotations
+from matplotlib.pylab import iterable
 
 from itertools import product
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Callable, Iterable, cast
 
 from .Market import  Market
 from . import SignalFunctions
@@ -10,9 +11,9 @@ from . import SignalFunctions
 import pandas as pd 
 
 @dataclass
-class Signal:
+class Signal[T]:
     name: str
-    args: dict[str, Any | list[Any]]
+    args: dict[str, T | list[T]]
 
     def __post_init__(self):
         if not hasattr(SignalFunctions, self.name):
@@ -42,7 +43,7 @@ class Signal:
                 f(market) for f in signal_function_combinations
             ]
             result = pd.concat(signal_dfs, axis=1, keys=signal_col_names)
-            result.columns = result.columns.swaplevel(0, 1)
+            result.columns = pd.MultiIndex.from_tuples(result.columns).swaplevel(0, 1)
             result.columns.names = ["Ticker", "Signal"]
             return result
 
@@ -50,10 +51,10 @@ class Signal:
 
     @property
     def lookback(self) -> int:
-        return max(self.args.get("lookback_days", []), default=0)    
-    
-
-def get_combination_args(args: dict[str, Any | list[Any]]) -> list[dict[str, Any]]:
+        lbs = cast(int | list[int], self.args.get("lookback_days", 0))
+        return max(lbs, default=0) if isinstance(lbs, list) else lbs
+        
+def get_combination_args[T](args: dict[str, T | list[T]]) -> list[dict[str, T]]:
     # if we have a list of values (ex x=[1,2,...]) get data for [signal(x=1), signal(x=2), ...]
     keys, values = zip(*args.items())
     combinations = product(*[
