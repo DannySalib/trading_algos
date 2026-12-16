@@ -37,11 +37,11 @@ async def fetch_data[T](
     for name, outcome in zip(jobs, outcomes):
         if isinstance(outcome, BaseException):
             log.warning("Failed fetching %s: %r", name, outcome)
-        elif outcome is  not None:
+        elif outcome is not None:
             results[name] = outcome
         else:
             raise RuntimeError(f'None outcome for job: {name}')
-            
+
     if not results:
         raise RuntimeError(f"All {len(jobs)} fetches failed")
     return results

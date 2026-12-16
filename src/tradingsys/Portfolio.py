@@ -13,10 +13,10 @@ ONE_WAY_BPS = 2.0
 
 class Portfolio:
     def __init__(self,
-                 order_management_sys: OrderManagementSystem,
+                 order_management_system: OrderManagementSystem,
                  ):
 
-        self._order_management_sys = order_management_sys
+        self._order_management_system = order_management_system
 
     # TODO fix all this 
     # trade system cant look at position signal 
@@ -43,7 +43,7 @@ class Portfolio:
 
     @cached_property
     def traded(self):
-        orders = self._order_management_sys.orders
+        orders = self._order_management_system.orders
         return (orders * (1 + self.simple_return)).abs() 
 
     @cached_property

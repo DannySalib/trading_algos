@@ -11,9 +11,9 @@ from . import SignalFunctions
 import pandas as pd 
 
 @dataclass
-class Signal[T]:
+class Signal[arg_value: int]:
     name: str
-    args: dict[str, T | list[T]]
+    args: dict[str, arg_value | list[arg_value]]
 
     def __post_init__(self):
         if not hasattr(SignalFunctions, self.name):
@@ -23,7 +23,7 @@ class Signal[T]:
     def data_getter(self) -> Callable[[Market], pd.DataFrame]:
         signal_function = getattr(SignalFunctions, self.name)
 
-        arg_combinations = get_combination_args(self.args)
+        arg_combinations = self.__get_combination_args(self.args)
 
         try:
             signal_function_combinations = [
@@ -51,14 +51,14 @@ class Signal[T]:
 
     @property
     def lookback(self) -> int:
-        lbs = cast(int | list[int], self.args.get("lookback_days", 0))
+        lbs = self.args.get("lookback_days", 0)
         return max(lbs, default=0) if isinstance(lbs, list) else lbs
         
-def get_combination_args[T](args: dict[str, T | list[T]]) -> list[dict[str, T]]:
-    # if we have a list of values (ex x=[1,2,...]) get data for [signal(x=1), signal(x=2), ...]
-    keys, values = zip(*args.items())
-    combinations = product(*[
-        v if isinstance(v, list) else [v] for v in values
-    ])
-    return [dict(zip(keys, combo)) for combo in combinations]
+    def __get_combination_args(self, args: dict[str, arg_value | list[arg_value]]) -> list[dict[str, arg_value]]:
+        # if we have a list of values (ex x=[1,2,...]) get data for [signal(x=1), signal(x=2), ...]
+        keys, values = zip(*args.items())
+        combinations = product(*[
+            v if isinstance(v, list) else [v] for v in values
+        ])
+        return [dict(zip(keys, combo)) for combo in combinations]
 

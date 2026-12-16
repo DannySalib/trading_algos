@@ -27,7 +27,7 @@ HOLIDAY_CUSHION_FRAC = 0.05
 
 @dataclass
 class TradingSystemEnvironment:
-    period: Period 
+    period: Period
     universe: Universe
     signals: list[Signal]
     market_daq_client: MarketDataAcquisitionClient
@@ -35,11 +35,18 @@ class TradingSystemEnvironment:
     benchmark_ticker: BenchmarkTicker 
 
     def __post_init__(self):
-        self.period = Period(**self.period)
-        self.universe = Universe(**self.universe)
+        if isinstance(self.period, dict):
+            self.period = Period(**self.period)
+        
+        if isinstance(self.universe, dict):
+            self.universe = Universe(**self.universe)
+
         self.market_daq_client = MarketDataAcquisitionClient(self.market_daq_client)
         self.macro_econ_daq_client = MacroEconDataAcquisitionClient(self.macro_econ_daq_client)
-        self.signals = [Signal(**s) for s in self.signals]
+        self.signals = [
+            Signal(**s) if isinstance(s, dict) else s 
+            for s in self.signals
+        ]
         self.benchmark_ticker = BenchmarkTicker(self.benchmark_ticker)
 
     @cached_property
@@ -51,12 +58,12 @@ class TradingSystemEnvironment:
             self.benchmark_ticker,
         )
     
-    @cached_property
-    def macro_econ(self) -> MacroEcon:
-        return MacroEcon(
-            self.macro_econ_daq_client,
-            self.period.padded(lookback=BDAYS_IN_YEAR)
-        )
+    # @cached_property
+    # def macro_econ(self) -> MacroEcon:
+    #     return MacroEcon(
+    #         self.macro_econ_daq_client,
+    #         self.period.padded(lookback=BDAYS_IN_YEAR)
+    #     )
 
     @cached_property
     def forecast(self) -> Forecast:
@@ -85,8 +92,6 @@ class TradingSystemEnvironment:
     def portfolio(self) -> Portfolio:
         return Portfolio(
             self.order_management_system,
-            self.market,
-            self.period,
         )
 
     @cached_property

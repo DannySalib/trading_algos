@@ -1,6 +1,5 @@
 
 from __future__ import annotations
-from lxml.html.builder import DT
 
 from datetime import date, timedelta, datetime
 from dataclasses import dataclass
@@ -19,10 +18,10 @@ class Period:
         self.t0 = roll_to_latest_bday(self.t0)
         self.tf = roll_to_latest_bday(self.tf)
         if self.tf < self.t0:
-            raise ValueError(f'tf {self.tf.strftime(DT_FMT)} preceeds t0 {self.t0.strftime(DT_FMT)}')
+            raise ValueError(f'tf {self.tf.strftime(format=DT_FMT)} preceeds t0 {self.t0.strftime(DT_FMT)}')
 
     def to_slice(self):
-        return slice(pd.Timestamp(self.t0), pd.Timestamp(self.tf))
+        return slice(pd.Timestamp(ts_input=self.t0), pd.Timestamp(ts_input=self.tf))
 
     def padded(self, lookback: int) -> Period:
         "returns period [t0-lookback, tf]"
@@ -33,7 +32,7 @@ class Period:
         return df.loc[self.to_slice()]
 
     def pit(self, df: pd.DataFrame):
-        return df.shift(HORIZON)
+        return df.shift(periods=HORIZON)
 
 
 def convert_to_date[T](t: T) -> date:

@@ -4,6 +4,7 @@ from functools import cached_property
 import asyncio 
 from enum import StrEnum
 from datetime import date   
+from typing import cast 
 
 import numpy as np
 import pandas as pd 
@@ -30,7 +31,7 @@ class  Market:
     self._universe = universe 
     self._period = period
     self._benchmark_ticker = benchmark_ticker
-    self.__benchmark_ohlcv_data: pd.DataFrame = None # defined after calling self.ohlcv_data 
+    self.__benchmark_ohlcv_data: pd.DataFrame | None = None # defined after calling self.ohlcv_data 
     
   @cached_property
   def ohlcv_data(self) -> pd.DataFrame:
@@ -57,12 +58,12 @@ class  Market:
       )
 
       self.__benchmark_ohlcv_data = data.pop(benchmark)
-
       return data 
 
   @cached_property
   def benchmark(self) -> Benchmark:
     _ = self.ohlcv_data
+    assert self.__benchmark_ohlcv_data is not None 
     return Benchmark(self.__benchmark_ohlcv_data)
   
   @cached_property
@@ -87,11 +88,11 @@ class  Market:
 
   @cached_property
   def log_return(self) -> pd.DataFrame:
-    return util.log_return(self.close)
+    return cast(pd.DataFrame, util.log_return(self.close))
 
   @cached_property
   def simple_return(self) -> pd.DataFrame:
-    return util.simple_return(self.close)
+    return cast(pd.DataFrame, util.simple_return(self.close))
 
   @cached_property
   def volatility(self) -> pd.DataFrame:

@@ -17,4 +17,3 @@ class OrderManagementSystem:
         # TODO should shift with a horizon in mind (1 day for now)
         pos = self._period.during(self._posittion_signal.data)
         return pos - pos.shift()
-    
