@@ -3,6 +3,7 @@ from __future__ import annotations
 from itertools import batched
 from datetime import date, timedelta
 from functools import partial
+import asyncio
 
 import yfinance as yf 
 import pandas as pd 
@@ -15,18 +16,19 @@ async def get_yfinance_market_data(
 ) -> pd.DataFrame:
 
     jobs = {
-        f"yfinance batch {i}": partial(
-            yf.download,
-            tickers=list(batch),
-            start=t0,
-            end=tf + timedelta(days=1),
-            group_by="ticker",
-            threads=False,
-            auto_adjust=True,
-            progress=False,
-        )
-        for i, batch in enumerate(batched(tickers, batch_size))
-    }
+    f"yfinance batch {i}": partial(
+        asyncio.to_thread,
+        yf.download,
+        tickers=list(batch),
+        start=t0,
+        end=tf + timedelta(days=1),
+        group_by="ticker",
+        threads=False,
+        auto_adjust=True,
+        progress=False,
+    )
+    for i, batch in enumerate(batched(tickers, batch_size))
+}
 
     results = await fetch_data(jobs, max_concurrent=1)
 
