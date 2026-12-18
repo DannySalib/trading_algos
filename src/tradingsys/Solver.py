@@ -60,7 +60,9 @@ class MinimumVarianceSolver(Solver):
         )
 
 def minimum_forecast_variance(df):
-    cov = df.cov().to_numpy()
+    # cov = df.cov().to_numpy()
+    cov = df.corr().fillna(0).to_numpy().copy()
+    np.fill_diagonal(cov, 1.0)
     n = len(cov)
 
     result = minimize(

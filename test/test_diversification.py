@@ -43,6 +43,10 @@ def random_rules(n_rules, seed=0):
     )
 
 
+# rule0 is 0.6 correlated with rule1 and rule2 (which are uncorrelated with each other)
+CORR_WITH_A_SHORT = np.array([[1, .6, .6], [.6, 1, 0], [.6, 0, 1]])
+
+
 def equal_weights(df):
     return pd.DataFrame(1 / df.shape[1], index=df.index, columns=df.columns)
 
@@ -129,37 +133,54 @@ def test_min_variance_weights_sum_to_one():
 
 
 def test_min_variance_never_shorts_a_rule():
-    """rule1 is a noisy 2x copy of rule0. Unconstrained, the best hedge is to SHORT rule1.
-    Long-only pins it at 0 before shrinkage, so after shrinkage it keeps only its equal-weight share."""
-    rules = random_rules(2)
-    rules["rule1"] = 2 * rules["rule0"] + 0.3 * rules["rule1"]
+    """rule0 is 0.6 correlated with rule1 and rule2, which are uncorrelated with each other.
+    Unconstrained, the best hedge is SHORT rule0 (-1/3, 2/3, 2/3).
+    Long-only pins rule0 at 0 before shrinkage, so it keeps only its equal-weight share."""
+    rules = random_rules(3) @ np.linalg.cholesky(CORR_WITH_A_SHORT).T
 
     w = minimum_forecast_variance(rules)
 
-    assert w[1] == pytest.approx(SOLVER_SHRINKAGE / 2)
-    assert w[0] == pytest.approx(1 - SOLVER_SHRINKAGE / 2)
+    assert w[0] == pytest.approx(SOLVER_SHRINKAGE / 3, abs=0.01)
+    assert w.sum() == pytest.approx(1.0)
 
 
-def test_min_variance_puts_more_weight_on_the_calmer_rule():
-    """Two independent rules, one 3x more volatile. Unshrunk answer is 90% / 10%."""
-    rules = random_rules(2)
-    rules["rule1"] *= 3
+def test_min_variance_ignores_how_big_a_rule_is():
+    """Weights come from correlations, so making one rule 3x bigger changes nothing."""
+    rules = random_rules(3)
+    bigger = rules.copy()
+    bigger["rule0"] *= 3
+
+    assert minimum_forecast_variance(bigger) == pytest.approx(minimum_forecast_variance(rules))
+
+
+def test_min_variance_puts_more_weight_on_the_rule_that_diversifies():
+    """rule0 and rule1 are 0.9 correlated, rule2 is independent. rule2 is the diversifier."""
+    H = np.array([[1, .9, 0], [.9, 1, 0], [0, 0, 1]])
+    rules = random_rules(3) @ np.linalg.cholesky(H).T
 
     w = minimum_forecast_variance(rules)
 
-    shrunk_90_10 = (1 - SOLVER_SHRINKAGE) * np.array([0.9, 0.1]) + SOLVER_SHRINKAGE / 2
-    assert w == pytest.approx(shrunk_90_10, abs=0.03)
+    assert w[2] > w[0] and w[2] > w[1]
 
 
 def test_min_variance_is_not_worse_than_equal_weights():
-    rules = random_rules(5)
-    rules["rule0"] *= 4  # make equal weights a bad idea
-    cov = rules.cov().to_numpy()
+    rules = random_rules(3) @ np.linalg.cholesky(CORR_WITH_A_SHORT).T
+    corr = rules.corr().to_numpy()
 
     w = minimum_forecast_variance(rules)
-    equal = np.full(5, 1 / 5)
+    equal = np.full(3, 1 / 3)
 
-    assert w @ cov @ w <= equal @ cov @ equal
+    assert w @ corr @ w <= equal @ corr @ equal
+
+
+def test_min_variance_copes_with_a_rule_stuck_at_a_constant():
+    """A forecast pinned at the +20 cap for the whole window has no correlation. Don't crash."""
+    rules = random_rules(3)
+    rules["rule0"] = 20.0
+
+    w = minimum_forecast_variance(rules)
+
+    assert w.sum() == pytest.approx(1.0)
 
 
 def make_solver_input():
@@ -262,11 +283,12 @@ def test_portfolio_goes_the_same_direction_as_combined(env):
 def test_ticker_weights_sum_to_one_and_portfolio_is_weights_times_multiplier(env):
     ps = env.position_signal
     positions = ps._combined_full_history  # full history: the solver trains on rows before t0
-    w = env.solver.weights(pd.concat({"all": positions}, axis=1))["all"]
+    returns = positions.shift(1) * env.market.simple_return.reindex_like(positions)
+    w = env.solver.weights(pd.concat({"all": returns}, axis=1))["all"]
 
     assert np.allclose(env.period.during(w).sum(axis=1), 1.0)
 
-    dm = get_diversification_multiplier(positions, w)
+    dm = get_diversification_multiplier(returns, w)
     expected = env.period.during((positions * w).mul(dm, axis=0))
     expected = expected.clip(-PORTFOLIO_MAX_LEVERAGE, PORTFOLIO_MAX_LEVERAGE)
     pd.testing.assert_frame_equal(ps.portfolio, expected)

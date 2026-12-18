@@ -5,7 +5,9 @@ from datetime import date, timedelta, datetime
 from dataclasses import dataclass
 import pandas  as pd 
 
-HORIZON = 1
+from .TradingSystemEnvironmentConstants import (
+    LOOK_HORIZON_DAYS
+)
 DT_FMT = "%Y-%m-%d"
 
 @dataclass 
@@ -33,7 +35,7 @@ class Period:
         return df.loc[self.to_slice()]
 
     def pit(self, df: pd.DataFrame):
-        return df.shift(periods=HORIZON)
+        return df.shift(periods=LOOK_HORIZON_DAYS)
 
 
 def convert_to_date[T](t: T) -> date:
