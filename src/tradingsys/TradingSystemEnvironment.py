@@ -5,25 +5,31 @@ from functools import cached_property
 from pathlib import Path 
 import json 
 from dotenv import load_dotenv
-
+from typing import  Generator
+from datetime import datetime 
 load_dotenv()
+
+import pandas as pd 
 
 from .Period import Period
 from .Universe import Universe
-from .Forecast import Forecast, SCALAR_READY_LOOKBACK
+from .Forecast import Forecast
 from .Market import  Market, MarketDataAcquisitionClient
 from .MacroEcon import MacroEcon, MacroEconDataAcquisitionClient
 from .Signal import Signal
-from .PositionSignal import PositionSignal
-from .Portfolio import Portfolio
-from .util import BDAYS_IN_YEAR    
+from .PositionSignal import PositionSignal, PositionSignalType
+# from ._Portfolio import Portfolio
 from .Benchmark import BenchmarkTicker
-from .Solver import MinimumVarianceSolver
-from .OrderManagementSystem import OrderManagementSystem
-from .Portfolio import  Portfolio
+from .Solver import Solver, MinimumVarianceSolver
+# from ._OrderManagementSystem import OrderManagementSystem
 
-DEFAULT_PATH = Path(__file__).resolve().parent / 'tradingsysenv.json'
-HOLIDAY_CUSHION_FRAC = 0.05
+from .TradingSystemEnvironmentConstants import (
+    HOLIDAY_CUSHION_FRAC,
+    FORECAST_SCALAR_READY_LOOKBACK_DAYS,
+    TRADING_SYSTEM_ENVIRONMENT_LOAD_DEFAULT_PATH,
+    BDAYS_IN_YEAR
+) 
+
 
 @dataclass
 class TradingSystemEnvironment:
@@ -64,13 +70,19 @@ class TradingSystemEnvironment:
     #         self.macro_econ_daq_client,
     #         self.period.padded(lookback=BDAYS_IN_YEAR)
     #     )
+    
+    @cached_property
+    def solver(self) -> Solver:
+        return MinimumVarianceSolver(
+            self.period.padded(Solver.lookback)
+        ) 
 
     @cached_property
     def forecast(self) -> Forecast:
         return Forecast(
             self.signals,
             self.market,
-            self.solver
+            self.solver,
         )
 
     @cached_property
@@ -79,38 +91,51 @@ class TradingSystemEnvironment:
             self.forecast,
             self.market,    # need access to market volatility 
             self.period,
+            self.solver,
         )
 
-    @cached_property
-    def order_management_system(self) -> OrderManagementSystem:
-        return OrderManagementSystem(
-            self.position_signal,
-            self.period
-        )
+    # @cached_property
+    # def order_management_system(self) -> OrderManagementSystem:
+    #     return OrderManagementSystem(
+    #         self.position_signal,
+    #         self.period
+    #     )
 
-    @cached_property
-    def portfolio(self) -> Portfolio:
-        return Portfolio(
-            self.order_management_system,
-        )
+    # @cached_property
+    # def portfolio(self) -> Portfolio:
+    #     return Portfolio(
+    #         self.order_management_system,
+    #     )
 
-    @cached_property
-    def solver(self): 
-        return MinimumVarianceSolver()
+    # @cached_property
+    # def solver(self): 
+    #     return MinimumVarianceSolver()
 
     @property
     def lookback(self) -> int:
         signal_lookback = max([s.lookback for s in self.signals], default=0)
         lookback = (
             signal_lookback 
-            + SCALAR_READY_LOOKBACK
+            + FORECAST_SCALAR_READY_LOOKBACK_DAYS
             # Pad look back generously for now
             + (2*BDAYS_IN_YEAR)
         )
         return lookback + (int(lookback*HOLIDAY_CUSHION_FRAC)+1)
 
+    def to_state(self) -> Generator[TradeSystemState]:
+        for ts in pd.date_range(
+            start=self.period.t0,
+            end=self.period.tf,
+            freq='D'
+        ):
+            yield TradeSystemState(
+                ts=ts,
+                ohlcv=self.market.ohlcv_data.loc[ts],
+                portfolio_position_signal=self.position_signal.portfolio.loc[ts]
+            )
+
     @staticmethod
-    def load(path=DEFAULT_PATH) -> TradingSystemEnvironment:
+    def load(path=TRADING_SYSTEM_ENVIRONMENT_LOAD_DEFAULT_PATH) -> TradingSystemEnvironment:
         try:
             with open(path, "r", encoding="utf-8") as f:
                 env_data = json.load(f)
@@ -119,3 +144,11 @@ class TradingSystemEnvironment:
             raise FileNotFoundError(f'Could not load trading system environment: {e}')
         except (TypeError, ValueError) as e:
             raise ValueError(f'Cannot initialize trading system environmnet: {e}')
+
+
+
+@dataclass(frozen=True, slots=True)
+class TradeSystemState:
+    ts: datetime 
+    ohlcv: pd.Series
+    portfolio_position_signal: pd.Series

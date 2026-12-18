@@ -9,12 +9,14 @@ from typing import cast
 import numpy as np
 import pandas as pd 
 
+from . import util
 from .Period import Period 
 from .Universe import Universe
-from . import util
 from .Benchmark import Benchmark, BenchmarkTicker
-
-BATCH_SIZE = 100
+from .TradingSystemEnvironmentConstants import (
+   BDAYS_IN_MONTH,
+   BDAYS_IN_YEAR,
+)
 
 class MarketDataAcquisitionClient(StrEnum):
     YFINANCE = "yfinance"
@@ -49,6 +51,8 @@ class  Market:
 
       tickers = self._universe.tickers
       benchmark = self._benchmark_ticker.name
+
+      assert tickers is not None 
       tickers = tuple(tickers) if benchmark in tickers else (*tickers, benchmark)
 
       data = get_data(
@@ -57,7 +61,9 @@ class  Market:
           self._period.tf,
       )
 
-      self.__benchmark_ohlcv_data = data.pop(benchmark)
+      self.__benchmark_ohlcv_data = data[benchmark]
+      if benchmark not in tickers: del data[benchmark]
+      
       return data 
 
   @cached_property
@@ -96,11 +102,11 @@ class  Market:
 
   @cached_property
   def volatility(self) -> pd.DataFrame:
-    return self.simple_return.rolling(3*util.BDAYS_IN_MONTH).std() * np.sqrt(util.BDAYS_IN_YEAR)
+    return self.simple_return.rolling(3*BDAYS_IN_MONTH).std() * np.sqrt(BDAYS_IN_YEAR)
 
   @property
   def lookback(self):
-    return util.BDAYS_IN_YEAR
+    return BDAYS_IN_YEAR
 
 def _get_yfinance_market_data(*args, **kwargs):
     from .yahoo_finance import get_yfinance_market_data

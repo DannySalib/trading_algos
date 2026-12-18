@@ -3,9 +3,9 @@ import os
 from enum import StrEnum
 
 from .TradingSystemEnvironment import TradingSystemEnvironment
+from .TradingSystemEnvironmentConstants import DATA_DUMP_DIR
 
-DATA_DIR = './Data'
-os.makedirs(DATA_DIR, exist_ok=True)
+os.makedirs(DATA_DUMP_DIR, exist_ok=True)
 
 class DumpOption(StrEnum):
     ALL = 'all'
@@ -16,21 +16,18 @@ class DumpOption(StrEnum):
 
 def dump_market(trading_sys_env):
     trading_sys_env.period.during(trading_sys_env.market.ohlcv_data).to_csv(
-        f'{DATA_DIR}/market_data.csv'
+        f'{DATA_DUMP_DIR}/market_data.csv'
     )
-
 
 def dump_forecast(trading_sys_env):
-    trading_sys_env.period.during(trading_sys_env.forecast.data).to_csv(
-        f'{DATA_DIR}/forecast_data.csv'
+    trading_sys_env.forecast.dump_data().to_csv(
+        f'{DATA_DUMP_DIR}/forecast_data.csv'
     )
-
 
 def dump_position_signal(trading_sys_env):
-    trading_sys_env.period.during(trading_sys_env.position_signal.data).to_csv(
-        f'{DATA_DIR}/position_signal_data.csv'
+    trading_sys_env.period.during(trading_sys_env.position_signal.dump_data()).to_csv(
+        f'{DATA_DUMP_DIR}/position_signal_data.csv'
     )
-
 
 DUMPERS = {
     DumpOption.MARKET: dump_market,

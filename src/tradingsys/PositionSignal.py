@@ -1,35 +1,96 @@
-
+from enum import StrEnum
 from functools import cached_property
 
-import pandas as pd 
+import pandas as pd
 
-from .Forecast import Forecast, FORECAST_AVG_ABS_VALUE
+from .Forecast import Forecast, ForecastType
 from .Market import Market
-from .Period import Period 
+from .Period import Period
+from .Solver import Solver
+from .diversification import get_diversification_multiplier
 
-VOLATILITY_TARGET = 0.12 
-MAX_LEVERAGE = 1 # no leverage 
+from .TradingSystemEnvironmentConstants import (
+    FORECAST_AVG_ABS_VALUE,
+    PORTFOLIO_MAX_LEVERAGE,
+    PORTFOLIO_VOLATILITY_TARGET,
+)
+
+
+class PositionSignalType(StrEnum):
+    COMBINED = "combined"
+    PORTFOLIO = "portfolio"
 
 class PositionSignal:
-    def __init__(self, forecast: Forecast, market: Market, period: Period):
-        self._forecast = forecast
-        self._market   = market
-        self._period   = period 
-        
-    @cached_property
-    def data(self) -> pd.DataFrame:
-        pos = self._period.during(self._forecast.data) / FORECAST_AVG_ABS_VALUE
-        tickers = pos.columns.get_level_values(0)       # one entry per (signal, ticker) column
-        vola = (
-            self._period.during(
-                self._market.volatility
-            )
-            .reindex(index=pos.index, columns=tickers)  # align dates, repeat each ticker's vol per signal
-            .set_axis(pos.columns, axis=1)              # relabel to (signal, ticker) so ops line up
+    def __init__(
+        self,
+        forecast: Forecast,
+        market: Market,
+        period: Period,
+        solver: Solver,
+    ):
+        self.forecast = forecast
+        self.market   = market
+        self.period   = period
+        self.solver   = solver
+
+    def dump_data(self) -> pd.DataFrame:
+        combined = self.combined.copy()
+        combined.columns = pd.MultiIndex.from_product([
+            combined.columns,
+            [PositionSignalType.COMBINED],
+        ])
+
+        portfolio = self.portfolio.copy()
+        portfolio.columns = pd.MultiIndex.from_product([
+            portfolio.columns,
+            [PositionSignalType.PORTFOLIO],
+        ])
+
+        return pd.concat(
+            [self.raw, combined, portfolio],
+            axis=1,
         )
-        vola_adj = VOLATILITY_TARGET / vola
-        return (pos * vola_adj).clip(-MAX_LEVERAGE, MAX_LEVERAGE)
+
+    @cached_property
+    def raw(self):
+        return self._to_positions(self.forecast.raw)
 
     @cached_property
     def combined(self):
-        ...
+        return self._to_positions(self.forecast.combined)
+
+    @cached_property
+    def portfolio(self) -> pd.DataFrame:
+        original_columns = self.combined.columns
+        df = self.combined.copy(deep=False)
+
+        df.columns = pd.MultiIndex.from_product([
+            ["header"],
+            self.combined.columns,
+        ])
+
+        w = self.solver.weights(two_lvl_col_df=df)
+
+        w.columns = original_columns
+        df.columns = original_columns
+
+        dm = get_diversification_multiplier(df, w)
+        out = (self.combined * w).mul(dm, axis=0)
+        return out.reindex(columns=self.combined.columns).clip(-PORTFOLIO_MAX_LEVERAGE, PORTFOLIO_MAX_LEVERAGE)
+        return (self.combined * w * dm).clip(-PORTFOLIO_MAX_LEVERAGE, PORTFOLIO_MAX_LEVERAGE)
+
+    def _to_positions(self, forecast: pd.DataFrame) -> pd.DataFrame:
+        pos = self.period.during(forecast) / FORECAST_AVG_ABS_VALUE
+
+        tickers = pos.columns.get_level_values(0)
+
+        vola = (
+            self.period.during(self.market.volatility)
+            .reindex(index=pos.index, columns=tickers)
+            .set_axis(pos.columns, axis=1)
+        )
+
+        return (pos * (PORTFOLIO_VOLATILITY_TARGET / vola)).clip(
+            -PORTFOLIO_MAX_LEVERAGE,
+            PORTFOLIO_MAX_LEVERAGE,
+        )

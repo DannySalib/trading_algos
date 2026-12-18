@@ -16,11 +16,11 @@ class PredefinedUniverse(StrEnum):
 
 @dataclass
 class Universe:
-    universe: PredefinedUniverse = None 
-    tickers: list[str] = None 
+    universe: PredefinedUniverse | None = None 
+    tickers: list[str] | None = None 
 
     def __post_init__(self):
-        if self.tickers: 
+        if self.tickers is not None: 
             return 
         
         if self.universe is None: 
@@ -36,8 +36,9 @@ class Universe:
         except (NotImplementedError, ValueError) as e:
             raise RuntimeError(f'Cannot make tickerse from universe: {e}')
 
-def get_tickers(universe: Universe):
-    if isinstance(universe.tickers, list): return universe.tickers
+
+def get_tickers(universe: PredefinedUniverse) -> list[str]:
+    # if isinstance(universe.tickers, list): return universe.tickers
     match universe:
         case PredefinedUniverse.NASDAQ: return get_NASDAQ_tickers()
         case _: raise NotImplementedError(f'Predefined universe not implemented: {universe.name}')

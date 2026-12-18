@@ -6,7 +6,7 @@ import streamlit as st
 from streamlit_elements import nivo
 
 from .TradingSystemEnvironment import TradingSystemEnvironment
-from .Portfolio import Portfolio
+from ._Portfolio import Portfolio
 from .Benchmark import Benchmark
 from .Period import Period
 

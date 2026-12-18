@@ -3,10 +3,9 @@ from __future__ import annotations
 import asyncio
 import logging
 from typing import Callable, Mapping, Awaitable
-
+from .TradingSystemEnvironmentConstants import FETCH_MAX_RETRIES
 log = logging.getLogger(__name__)
 
-MAX_RETRIES = 3
 
 async def fetch_data[T](
     jobs: Mapping[str, Callable[[], Awaitable[T]]],
@@ -21,11 +20,11 @@ async def fetch_data[T](
 
     async def run(job: Callable[[], Awaitable[T]]) -> T | None:
         async with sem:
-            for attempt in range(MAX_RETRIES):
+            for attempt in range(FETCH_MAX_RETRIES):
                 try:
                     return await job()
                 except Exception:
-                    if attempt == MAX_RETRIES - 1:
+                    if attempt == FETCH_MAX_RETRIES - 1:
                         raise
                     await asyncio.sleep(2 ** attempt)
             

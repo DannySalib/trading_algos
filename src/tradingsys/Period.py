@@ -7,6 +7,7 @@ import pandas  as pd
 
 HORIZON = 1
 DT_FMT = "%Y-%m-%d"
+
 @dataclass 
 class Period:
     t0: date
