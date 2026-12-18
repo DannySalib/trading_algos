@@ -3,7 +3,7 @@ from __future__ import annotations
 import pandas as pd 
 import numpy as np 
 
-from .TradingSystemEnvironmentConstants import DIVERSIFICATION_MULTIPLIER_MAX
+from .TradingSystemEnvironmentConstants import DIVERSIFICATION_MULTIPLIER_MAX, BDAYS_IN_YEAR
 
 # Why Blending Rules Shrinks the Forecast
 # • Diversification dampens variance: 
@@ -17,12 +17,29 @@ from .TradingSystemEnvironmentConstants import DIVERSIFICATION_MULTIPLIER_MAX
 #     Different instruments can have different correlation structures between rules, so without a multiplier, 
 #     combined forecasts behave inconsistently across markets.
 
+### Not point in time: df.corr() in get_diversification_multiplier uses the whole sample, 
+### including the future. That is the column-108 mismatch in your output.
+
+# def get_diversification_multiplier(df: pd.DataFrame, w: pd.DataFrame, max_dm: float = DIVERSIFICATION_MULTIPLIER_MAX) -> pd.Series:
+#     """Time-varying FDM for one ticker. f, w: time x rule variations."""
+#     H = df.corr().fillna(0).clip(lower=0).to_numpy().copy()
+#     np.fill_diagonal(H, 1.0)
+#     W = w.fillna(0).to_numpy()
+#     var = ((W @ H) * W).sum(axis=1) # w'Hw per date
+#     mult = 1.0 / np.sqrt(np.where(var > 0, var, np.nan))
+#     return pd.Series(mult, index=df.index).clip(1.0, max_dm).fillna(1.0)
+
 def get_diversification_multiplier(df: pd.DataFrame, w: pd.DataFrame, max_dm: float = DIVERSIFICATION_MULTIPLIER_MAX) -> pd.Series:
-    """Time-varying FDM for one ticker. f, w: time x rule variations."""
-    H = df.corr().fillna(0).clip(lower=0).to_numpy().copy()
-    np.fill_diagonal(H, 1.0)
+    """Time-varying multiplier 1 / sqrt(w'Hw). df, w: time x things being combined."""
+    n = df.shape[1]
+
+    # expanding => the correlation on date t only uses rows <= t (point in time)
+    corr = df.expanding(min_periods=BDAYS_IN_YEAR).corr()
+    H = corr.fillna(0).clip(lower=0).to_numpy().reshape(len(df), n, n).copy()
+    H[:, np.arange(n), np.arange(n)] = 1.0
+
     W = w.fillna(0).to_numpy()
-    var = ((W @ H) * W).sum(axis=1) # w'Hw per date
+    var = np.einsum("ti,tij,tj->t", W, H, W)  # w'Hw per date
     mult = 1.0 / np.sqrt(np.where(var > 0, var, np.nan))
     return pd.Series(mult, index=df.index).clip(1.0, max_dm).fillna(1.0)
 

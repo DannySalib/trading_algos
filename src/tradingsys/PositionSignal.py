@@ -50,47 +50,38 @@ class PositionSignal:
             [self.raw, combined, portfolio],
             axis=1,
         )
-
     @cached_property
     def raw(self):
-        return self._to_positions(self.forecast.raw)
+        return self.period.during(self._to_positions(self.forecast.raw))
 
     @cached_property
     def combined(self):
+        return self.period.during(self._combined_full_history)
+
+    @cached_property
+    def _combined_full_history(self):
+        # the portfolio solver needs the history from before period.t0 to train on
         return self._to_positions(self.forecast.combined)
 
     @cached_property
     def portfolio(self) -> pd.DataFrame:
-        original_columns = self.combined.columns
-        df = self.combined.copy(deep=False)
-
-        df.columns = pd.MultiIndex.from_product([
-            ["header"],
-            self.combined.columns,
-        ])
+        positions = self._combined_full_history
+        df = positions.copy(deep=False)
+        df.columns = pd.MultiIndex.from_product([["header"], positions.columns])
 
         w = self.solver.weights(two_lvl_col_df=df)
+        w.columns = positions.columns
 
-        w.columns = original_columns
-        df.columns = original_columns
-
-        dm = get_diversification_multiplier(df, w)
-        out = (self.combined * w).mul(dm, axis=0)
-        return out.reindex(columns=self.combined.columns).clip(-PORTFOLIO_MAX_LEVERAGE, PORTFOLIO_MAX_LEVERAGE)
-        return (self.combined * w * dm).clip(-PORTFOLIO_MAX_LEVERAGE, PORTFOLIO_MAX_LEVERAGE)
+        dm = get_diversification_multiplier(positions, w)
+        out = (positions * w).mul(dm, axis=0)
+        return self.period.during(out).clip(-PORTFOLIO_MAX_LEVERAGE, PORTFOLIO_MAX_LEVERAGE)
 
     def _to_positions(self, forecast: pd.DataFrame) -> pd.DataFrame:
-        pos = self.period.during(forecast) / FORECAST_AVG_ABS_VALUE
-
+        pos = forecast / FORECAST_AVG_ABS_VALUE          # no period.during here any more
         tickers = pos.columns.get_level_values(0)
-
         vola = (
-            self.period.during(self.market.volatility)
+            self.market.volatility                       # nor here
             .reindex(index=pos.index, columns=tickers)
             .set_axis(pos.columns, axis=1)
         )
-
-        return (pos * (PORTFOLIO_VOLATILITY_TARGET / vola)).clip(
-            -PORTFOLIO_MAX_LEVERAGE,
-            PORTFOLIO_MAX_LEVERAGE,
-        )
+        return (pos * (PORTFOLIO_VOLATILITY_TARGET / vola)).clip(-PORTFOLIO_MAX_LEVERAGE, PORTFOLIO_MAX_LEVERAGE)

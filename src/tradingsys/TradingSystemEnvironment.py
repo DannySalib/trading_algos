@@ -71,11 +71,6 @@ class TradingSystemEnvironment:
     #         self.period.padded(lookback=BDAYS_IN_YEAR)
     #     )
     
-    @cached_property
-    def solver(self) -> Solver:
-        return MinimumVarianceSolver(
-            self.period.padded(Solver.lookback)
-        ) 
 
     @cached_property
     def forecast(self) -> Forecast:
@@ -111,15 +106,30 @@ class TradingSystemEnvironment:
     # def solver(self): 
     #     return MinimumVarianceSolver()
 
+    @cached_property
+    def solver(self) -> Solver:
+        return MinimumVarianceSolver(self.period.padded(self.lookback))
+
     @property
     def lookback(self) -> int:
-        signal_lookback = max([s.lookback for s in self.signals], default=0)
-        lookback = (
-            signal_lookback 
+        """Calendar days of history needed before period.t0 so nothing in the period is NaN."""
+        bdays = (
+            max([s.lookback for s in self.signals], default=0)
             + FORECAST_SCALAR_READY_LOOKBACK_DAYS
-            # Pad look back generously for now
-            + (2*BDAYS_IN_YEAR)
+            + 2 * Solver.lookback  # forecast solver warm-up, then position solver warm-up
         )
+        calendar_days = bdays * 7 / 5  # Period.padded counts calendar days TODO  fix this?
+        return int(calendar_days * (1 + HOLIDAY_CUSHION_FRAC)) + 1
+
+    # @property
+    # def lookback(self) -> int:
+    #     signal_lookback = max([s.lookback for s in self.signals], default=0)
+    #     lookback = (
+    #         signal_lookback 
+    #         + FORECAST_SCALAR_READY_LOOKBACK_DAYS
+    #         # Pad look back generously for now
+    #         + (2*BDAYS_IN_YEAR)
+    #     )
         return lookback + (int(lookback*HOLIDAY_CUSHION_FRAC)+1)
 
     def to_state(self) -> Generator[TradeSystemState]:

@@ -84,6 +84,7 @@ def _solve_ticker(lower_df, optimizer, lookback_days, gap_days, step_days, decay
     previous = None
     weights = {}
 
+    lower_df = lower_df.dropna()  # start at the first row where every column has a value
     for end in range(lookback_days, len(lower_df) - gap_days, step_days):
         train = lower_df.iloc[end - lookback_days:end]
         raw = pd.Series(optimizer(train), index=train.columns)
