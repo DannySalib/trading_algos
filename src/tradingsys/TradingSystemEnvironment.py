@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import cached_property
-from pathlib import Path 
 import json 
 from dotenv import load_dotenv
 from typing import  Generator
@@ -10,6 +9,7 @@ from datetime import datetime
 load_dotenv()
 
 import pandas as pd 
+from pydantic import BaseModel
 
 from .Period import Period
 from .Universe import Universe
@@ -17,11 +17,12 @@ from .Forecast import Forecast
 from .Market import  Market, MarketDataAcquisitionClient
 from .MacroEcon import MacroEcon, MacroEconDataAcquisitionClient
 from .Signal import Signal
-from .PositionSignal import PositionSignal, PositionSignalType
+from .PositionSignal import PositionSignal
 # from ._Portfolio import Portfolio
 from .Benchmark import BenchmarkTicker
 from .Solver import Solver, MinimumVarianceSolver
 # from ._OrderManagementSystem import OrderManagementSystem
+from .ValidationModels import ConfigError, TradingSystemEnvironmentValidator, validate_config
 
 from .TradingSystemEnvironmentConstants import (
     HOLIDAY_CUSHION_FRAC,
@@ -149,16 +150,20 @@ class TradingSystemEnvironment:
         try:
             with open(path, "r", encoding="utf-8") as f:
                 env_data = json.load(f)
+            validate_config(TradingSystemEnvironmentValidator, env_data, source=str(path))
             return TradingSystemEnvironment(**env_data)
         except FileNotFoundError as e:
             raise FileNotFoundError(f'Could not load trading system environment: {e}')
+        except json.JSONDecodeError as e:
+            raise ConfigError(f'{path} is not valid json: {e}') from None
+        except ConfigError:
+            raise  # already says exactly what is wrong and where
         except (TypeError, ValueError) as e:
-            raise ValueError(f'Cannot initialize trading system environmnet: {e}')
-
-
-
+            raise ValueError(f'Cannot initialize trading system environmnet: {e}')        
+        
 @dataclass(frozen=True, slots=True)
 class TradeSystemState:
     ts: datetime 
     ohlcv: pd.Series
     portfolio_position_signal: pd.Series
+
