@@ -71,7 +71,7 @@ def _format_problems(error: ValidationError, source: str) -> str:
     problems = error.errors()
     lines = [f"{source} has {len(problems)} problem{'s' if len(problems) > 1 else ''}:"]
     for i, problem in enumerate(problems, start=1):
-        lines.append(f"  {i}. {_path(problem['loc'])}: {_message(problem)}")
+        lines.append(f"  {i}. {_path(problem['loc'])}: {_message(problem)}") #type: ignore
     return "\n".join(lines)
 
 
