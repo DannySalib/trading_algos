@@ -15,6 +15,12 @@ if LIVE: memory.clear(warn=True)
 def pipe(value, *funcs):
   return reduce(lambda acc, f: f(acc), funcs, value)
 
+def from_config(cls, validator, config, source, validate):
+    # imported here, not at the top: ValidationModels imports the classes that import util
+    from .ValidationModels import validate_config
+    if validate: validate_config(validator, config, source)
+    return cls(**config) if isinstance(config, dict) else cls(config)
+
 def log_return(close: pd.Series | pd.DataFrame) -> pd.Series | pd.DataFrame:
     return close.apply(np.log).diff()
 

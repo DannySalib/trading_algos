@@ -6,7 +6,7 @@ from pydantic import field_validator
 
 from .BaseValidator import BaseValidator
 from .BenchmarkTickerValidator import BenchmarkTickerValidator
-from .MacroEconDataAcquisitionClientValidator import MacroEconDataAcquisitionClientValidator
+# from ._MacroEconDataAcquisitionClientValidator import MacroEconDataAcquisitionClientValidator
 from .MarketDataAcquisitionClientValidator import MarketDataAcquisitionClientValidator
 from .PeriodValidator import PeriodValidator
 from .SignalValidator import SignalValidator
@@ -19,7 +19,7 @@ class TradingSystemEnvironmentValidator(BaseValidator):
     universe: UniverseValidator
     signals: list[SignalValidator]
     market_daq_client: MarketDataAcquisitionClientValidator
-    macro_econ_daq_client: MacroEconDataAcquisitionClientValidator
+    # macro_econ_daq_client: MacroEconDataAcquisitionClientValidator
     benchmark_ticker: BenchmarkTickerValidator
 
     @field_validator("signals")

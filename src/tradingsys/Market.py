@@ -3,6 +3,7 @@ from __future__ import annotations
 from functools import cached_property
 import asyncio 
 from enum import StrEnum
+from dataclasses import dataclass
 from datetime import date   
 from typing import cast 
 
@@ -13,35 +14,34 @@ from . import util
 from .Period import Period 
 from .Universe import Universe
 from .Benchmark import Benchmark, BenchmarkTicker
+
 from .TradingSystemEnvironmentConstants import (
    BDAYS_IN_MONTH,
    BDAYS_IN_YEAR,
 )
 
 class MarketDataAcquisitionClient(StrEnum):
-    YFINANCE = "yfinance"
+  YFINANCE = "yfinance"
 
-class  Market:
-  def __init__(self,
-               market_daq_client: MarketDataAcquisitionClient, 
-               universe: Universe, 
-               period: Period,
-               benchmark_ticker: BenchmarkTicker
-    ):
+  @classmethod
+  def from_config(cls, config: str, *, validate: bool = True) -> MarketDataAcquisitionClient:
+      from .ValidationModels import MarketDataAcquisitionClientValidator
+      return util.from_config(cls, MarketDataAcquisitionClientValidator, config, "market_daq_client", validate)
 
-    self._client = market_daq_client
-    self._universe = universe 
-    self._period = period
-    self._benchmark_ticker = benchmark_ticker
-    self.__benchmark_ohlcv_data: pd.DataFrame | None = None # defined after calling self.ohlcv_data 
-    
+@dataclass(frozen=True, eq=False)
+class Market:
+  market_daq_client: MarketDataAcquisitionClient
+  universe: Universe
+  period: Period
+  benchmark_ticker: BenchmarkTicker
+
   @cached_property
   def ohlcv_data(self) -> pd.DataFrame:
       try:
-          data_getter = _GETTERS[self._client]
+          data_getter = _GETTERS[self.market_daq_client]
       except KeyError as e:
           raise KeyError(
-              f"Can't find data getter for client: {self._client.name}"
+              f"Can't find data getter for client: {self.market_daq_client.name}"
           ) from e
 
       # Use memory for quick data access during development & testing
@@ -49,28 +49,20 @@ class  Market:
       def get_data(tickers: list[str], t0: date, tf: date):
           return asyncio.run(data_getter(tickers, t0, tf))
 
-      tickers = self._universe.tickers
-      benchmark = self._benchmark_ticker.name
+      tickers = self.universe.tickers
+      benchmark = self.benchmark_ticker.name
 
-      assert tickers is not None 
       tickers = tuple(tickers) if benchmark in tickers else (*tickers, benchmark)
 
-      data = get_data(
+      return get_data(
           tickers,
-          self._period.t0,
-          self._period.tf,
+          self.period.t0,
+          self.period.tf,
       )
-
-      self.__benchmark_ohlcv_data = data[benchmark]
-      if benchmark not in tickers: del data[benchmark]
-      
-      return data 
 
   @cached_property
   def benchmark(self) -> Benchmark:
-    _ = self.ohlcv_data
-    assert self.__benchmark_ohlcv_data is not None 
-    return Benchmark(self.__benchmark_ohlcv_data)
+    return Benchmark(self.ohlcv_data[self.benchmark_ticker.name])
   
   @cached_property
   def open(self) -> pd.DataFrame:

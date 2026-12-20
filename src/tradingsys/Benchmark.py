@@ -11,8 +11,13 @@ from . import util
 
 class BenchmarkTicker(StrEnum):
     SPY = "SPY"
+  
+    @classmethod
+    def from_config(cls, config: str, *, validate: bool = True) -> BenchmarkTicker:
+        from .ValidationModels import BenchmarkTickerValidator
+        return util.from_config(cls, BenchmarkTickerValidator, config, "benchmark_ticker", validate)
 
-@dataclass
+@dataclass(frozen=True, eq=False)
 class Benchmark:
     ohlcv_data: pd.DataFrame
 

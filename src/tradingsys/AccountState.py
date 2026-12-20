@@ -1,12 +1,17 @@
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Optional
+from  typing import Self 
 
-@dataclass(slots=True)
+@dataclass(frozen=True, slots=True)
 class AccountState:
     ...
-
-@dataclass(slots=True)
+    
+    @classmethod
+    def from_config(cls, config: dict, *, validate: bool = True) -> 'Self':
+        if validate: raise NotImplementedError(...)
+        return cls(**config)
+            
+@dataclass(frozen=True, slots=True)
 class BacktestAccountState(AccountState):
     # Core balances
     cash: Decimal = Decimal("0")
@@ -22,6 +27,8 @@ class BacktestAccountState(AccountState):
 
     # Trading
     daytrade_count: int = 0
+    # daytrading_buying_power = 4 * (last_equity - last_maintenance_margin)
+    # https://forum.alpaca.markets/t/daytrading-buying-power-how-to-calculate-it/1700/2
     daytrading_buying_power: Decimal = Decimal("0")
     pattern_day_trader: bool = False
     trading_blocked: bool = False

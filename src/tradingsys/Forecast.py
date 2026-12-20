@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from enum import StrEnum
 from functools import cached_property
 
@@ -21,16 +22,11 @@ class ForecastType(StrEnum):
     COMBINED = "combined"
 
 
+@dataclass(frozen=True, eq=False)
 class Forecast:
-    def __init__(
-        self,
-        signals: list[Signal],
-        market: Market,
-        solver: Solver,
-    ):
-        self._signals = signals
-        self._market = market
-        self._solver = solver
+    signals: tuple[Signal, ...]
+    market: Market
+    solver: Solver
 
     def dump_data(self) -> pd.DataFrame:
         raw = self.raw.copy(deep=True)
@@ -59,7 +55,7 @@ class Forecast:
             - Clip to [-20, 20].
         """
         df = pd.concat(
-            [s.data_getter(self._market) for s in self._signals],
+            [s.data_getter(self.market) for s in self.signals],
             axis=1,
             verify_integrity=True,
         )
@@ -68,7 +64,7 @@ class Forecast:
 
         vola_df = pd.concat(
             {
-                sv: self._market.volatility
+                sv: self.market.volatility
                 for sv in signal_variations
             },
             axis=1,
@@ -85,6 +81,6 @@ class Forecast:
     def combined(self) -> pd.DataFrame:
         # Forecast diversification multiplier:
         # 1 / (w.T @ H @ w)
-        w = self._solver.weights(self.raw)
+        w = self.solver.weights(self.raw)
         df = collapse_from_diversification(self.raw, w)
         return df.clip(-FORECAST_LIMIT, FORECAST_LIMIT)

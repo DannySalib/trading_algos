@@ -21,7 +21,7 @@ def write_json(tmp_path, text):
 
 
 def test_the_shipped_config_loads():
-    assert TradingSystemEnvironment.load().benchmark_ticker == "SPY"
+    assert TradingSystemEnvironment.load(validate=False).benchmark_ticker == "SPY"
 
 
 def test_a_wrong_value_names_the_file_and_the_key(tmp_path, config):

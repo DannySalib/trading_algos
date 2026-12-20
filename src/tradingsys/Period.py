@@ -10,18 +10,18 @@ from .TradingSystemEnvironmentConstants import (
 )
 DT_FMT = "%Y-%m-%d"
 
-@dataclass 
+
+@dataclass(frozen=True)
 class Period:
     t0: date
-    tf: date 
+    tf: date
 
-    def __post_init__(self):
-        self.t0 = convert_to_date(self.t0)
-        self.tf = convert_to_date(self.tf)
-        self.t0 = roll_to_latest_bday(self.t0)
-        self.tf = roll_to_latest_bday(self.tf)
-        if self.tf < self.t0:
-            raise ValueError(f'tf {self.tf.strftime(format=DT_FMT)} preceeds t0 {self.t0.strftime(DT_FMT)}')
+    @classmethod
+    def from_config(cls, config: dict, *, validate: bool = True) -> Period:
+        from .ValidationModels import PeriodValidator, validate_config
+        if validate:
+            validate_config(PeriodValidator, config, source="period")
+        return cls(convert_to_date(config["t0"]), convert_to_date(config["tf"]))
 
     def to_slice(self):
         return slice(pd.Timestamp(ts_input=self.t0), pd.Timestamp(ts_input=self.tf))

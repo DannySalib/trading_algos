@@ -1,4 +1,5 @@
-from typing import Callable
+from dataclasses import dataclass, field
+from typing import Callable, ClassVar
 import numpy as np
 import pandas as pd
 from abc import ABC
@@ -15,16 +16,11 @@ from .TradingSystemEnvironmentConstants import (
     DECAY
 )
 
+@dataclass(frozen=True, eq=False)
 class Solver(ABC):
-    lookback: int = SOLVER_LOOKBACK_DAYS + SOLVER_GAP_DAYS + SOLVER_STEP_DAYS
-
-    def __init__(self, 
-                 optimizer: Callable[[pd.DataFrame], np.ndarray],
-                 period: Period
-                 ):
-        self._optimizer = optimizer
-        self._period    = period 
-
+    lookback: ClassVar[int] = SOLVER_LOOKBACK_DAYS + SOLVER_GAP_DAYS + SOLVER_STEP_DAYS
+    period: Period
+    optimizer: Callable[[pd.DataFrame], np.ndarray]
 
     def weights(self, two_lvl_col_df: pd.DataFrame) -> pd.DataFrame:
         if two_lvl_col_df.columns.nlevels != 2:
@@ -32,7 +28,7 @@ class Solver(ABC):
 
         original_index = two_lvl_col_df.index
 
-        df = two_lvl_col_df.loc[self._period.to_slice()]
+        df = two_lvl_col_df.loc[self.period.to_slice()]
 
         if len(df) <= self.lookback:
             raise ValueError(f"Need more than {self.lookback} rows")
@@ -42,7 +38,7 @@ class Solver(ABC):
         for group in tqdm(df.columns.get_level_values(0).unique()):
             data[group] = _solve_ticker(
                 df[group],  # columns = level 1 (the things being combined)
-                self._optimizer,
+                self.optimizer,
                 SOLVER_LOOKBACK_DAYS, SOLVER_GAP_DAYS, SOLVER_STEP_DAYS, DECAY, SOLVER_SHRINKAGE,
             )
 
@@ -52,13 +48,6 @@ class Solver(ABC):
         result = result.reindex(index=original_index, method="ffill")
         return result 
         
-class MinimumVarianceSolver(Solver):
-    def __init__(self, period: Period):
-        super().__init__(
-            optimizer=minimum_forecast_variance,
-            period=period
-        )
-
 def minimum_forecast_variance(df):
     # cov = df.cov().to_numpy()
     cov = df.corr().fillna(0).to_numpy().copy()
@@ -79,6 +68,10 @@ def minimum_forecast_variance(df):
 
     w = result.x / result.x.sum()
     return (1 - SOLVER_SHRINKAGE) * w + SOLVER_SHRINKAGE / n
+
+@dataclass(frozen=True, eq=False)
+class MinimumVarianceSolver(Solver):
+    optimizer: Callable[[pd.DataFrame], np.ndarray] = minimum_forecast_variance
 
 @memory.cache
 def _solve_ticker(lower_df, optimizer, lookback_days, gap_days, step_days, decay, shrinkage):

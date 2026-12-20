@@ -9,53 +9,54 @@ from datetime import datetime
 load_dotenv()
 
 import pandas as pd 
-from pydantic import BaseModel
 
 from .Period import Period
 from .Universe import Universe
 from .Forecast import Forecast
 from .Market import  Market, MarketDataAcquisitionClient
-from .MacroEcon import MacroEcon, MacroEconDataAcquisitionClient
+# from ._MacroEcon import MacroEcon, MacroEconDataAcquisitionClient
 from .Signal import Signal
 from .PositionSignal import PositionSignal
 # from ._Portfolio import Portfolio
 from .Benchmark import BenchmarkTicker
 from .Solver import Solver, MinimumVarianceSolver
-# from ._OrderManagementSystem import OrderManagementSystem
-from .ValidationModels import ConfigError, TradingSystemEnvironmentValidator, validate_config
+from .ValidationModels import ConfigError
+from .Backtest import Backtest, BacktestAccount
+from .Fee import Fee
 
 from .TradingSystemEnvironmentConstants import (
     HOLIDAY_CUSHION_FRAC,
     FORECAST_SCALAR_READY_LOOKBACK_DAYS,
     TRADING_SYSTEM_ENVIRONMENT_LOAD_DEFAULT_PATH,
-    BDAYS_IN_YEAR
 ) 
 
-
-@dataclass
+@dataclass(frozen=True, eq=False)
 class TradingSystemEnvironment:
     period: Period
     universe: Universe
-    signals: list[Signal]
+    signals: tuple[Signal, ...]
     market_daq_client: MarketDataAcquisitionClient
-    macro_econ_daq_client: MacroEconDataAcquisitionClient
-    benchmark_ticker: BenchmarkTicker 
+    # macro_econ_daq_client: MacroEconDataAcquisitionClient
+    benchmark_ticker: BenchmarkTicker
+    backtest: Backtest
+    fees: tuple[Fee, ...]
 
-    def __post_init__(self):
-        if isinstance(self.period, dict):
-            self.period = Period(**self.period)
-        
-        if isinstance(self.universe, dict):
-            self.universe = Universe(**self.universe)
-
-        self.market_daq_client = MarketDataAcquisitionClient(self.market_daq_client)
-        self.macro_econ_daq_client = MacroEconDataAcquisitionClient(self.macro_econ_daq_client)
-        self.signals = [
-            Signal(**s) if isinstance(s, dict) else s 
-            for s in self.signals
-        ]
-        self.benchmark_ticker = BenchmarkTicker(self.benchmark_ticker)
-
+    @classmethod
+    def from_config(cls, config: dict, *, source: str = "config", validate: bool = True) -> TradingSystemEnvironment:
+        if validate:
+            from .ValidationModels import TradingSystemEnvironmentValidator, validate_config
+            validate_config(TradingSystemEnvironmentValidator, config, source)  # once, for everything
+        return cls(
+            period=Period.from_config(config["period"], validate=False),
+            universe=Universe.from_config(config["universe"], validate=False),
+            signals=tuple(Signal.from_config(s, validate=False) for s in config["signals"]),
+            market_daq_client=MarketDataAcquisitionClient.from_config(config["market_daq_client"], validate=False),
+            # macro_econ_daq_client=MacroEconDataAcquisitionClient.from_config(config["macro_econ_daq_client"], validate=not validate),
+            benchmark_ticker=BenchmarkTicker.from_config(config["benchmark_ticker"], validate=False),
+            backtest=Backtest.from_config(config["backtest"], validate=False),
+            fees=tuple(Fee.from_config(f, validate=False) for f in config["fees"])
+        )
+    
     @cached_property
     def market(self) -> Market:
         return Market(
@@ -91,21 +92,10 @@ class TradingSystemEnvironment:
         )
 
     # @cached_property
-    # def order_management_system(self) -> OrderManagementSystem:
-    #     return OrderManagementSystem(
-    #         self.position_signal,
-    #         self.period
-    #     )
-
-    # @cached_property
     # def portfolio(self) -> Portfolio:
     #     return Portfolio(
     #         self.order_management_system,
     #     )
-
-    # @cached_property
-    # def solver(self): 
-    #     return MinimumVarianceSolver()
 
     @cached_property
     def solver(self) -> Solver:
@@ -122,17 +112,6 @@ class TradingSystemEnvironment:
         calendar_days = bdays * 7 / 5  # Period.padded counts calendar days TODO  fix this?
         return int(calendar_days * (1 + HOLIDAY_CUSHION_FRAC)) + 1
 
-    # @property
-    # def lookback(self) -> int:
-    #     signal_lookback = max([s.lookback for s in self.signals], default=0)
-    #     lookback = (
-    #         signal_lookback 
-    #         + FORECAST_SCALAR_READY_LOOKBACK_DAYS
-    #         # Pad look back generously for now
-    #         + (2*BDAYS_IN_YEAR)
-    #     )
-        return lookback + (int(lookback*HOLIDAY_CUSHION_FRAC)+1)
-
     def to_state(self) -> Generator[TradeSystemState]:
         for ts in pd.date_range(
             start=self.period.t0,
@@ -146,18 +125,17 @@ class TradingSystemEnvironment:
             )
 
     @staticmethod
-    def load(path=TRADING_SYSTEM_ENVIRONMENT_LOAD_DEFAULT_PATH) -> TradingSystemEnvironment:
+    def load(path=TRADING_SYSTEM_ENVIRONMENT_LOAD_DEFAULT_PATH, validate: bool = True) -> TradingSystemEnvironment:
         try:
             with open(path, "r", encoding="utf-8") as f:
-                env_data = json.load(f)
-            validate_config(TradingSystemEnvironmentValidator, env_data, source=str(path))
-            return TradingSystemEnvironment(**env_data)
+                config = json.load(f)
+            return TradingSystemEnvironment.from_config(config, source=str(path), validate=validate)
         except FileNotFoundError as e:
             raise FileNotFoundError(f'Could not load trading system environment: {e}')
-        except json.JSONDecodeError as e:
-            raise ConfigError(f'{path} is not valid json: {e}') from None
-        except ConfigError:
-            raise  # already says exactly what is wrong and where
+        # except json.JSONDecodeError as e:
+        #     raise ConfigError(f'{path} is not valid json: {e}') from None
+        # except ConfigError:
+        #     raise  # already says exactly what is wrong and where
         except (TypeError, ValueError) as e:
             raise ValueError(f'Cannot initialize trading system environmnet: {e}')        
         

@@ -1,10 +1,23 @@
 from abc import ABC
+from dataclasses import dataclass
+from typing import ClassVar
+
 from .AccountState import AccountState, BacktestAccountState
 
+@dataclass(frozen=True)
 class Account(ABC):
-    def __init__(self, account_state: AccountState | None = None):
-        self._account_state  = account_state or AccountState()
+    STATE_CLS: ClassVar[type[AccountState]] = AccountState
+
+    state: AccountState
+
+    @classmethod
+    def from_config(cls, config: dict, *, validate: bool = True):
+        if validate: raise NotImplementedError(...)
+
+        return cls(
+            state=cls.STATE_CLS.from_config(config, validate=validate)
+        )
+
 
 class BacktestAccount(Account):
-    def __init__(self, account_state: BacktestAccountState | None = None):
-        super().__init__(account_state or BacktestAccountState())
+    STATE_CLS = BacktestAccountState

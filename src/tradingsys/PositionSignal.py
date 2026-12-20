@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from enum import StrEnum
 from functools import cached_property
 
@@ -20,18 +21,12 @@ class PositionSignalType(StrEnum):
     COMBINED = "combined"
     PORTFOLIO = "portfolio"
 
+@dataclass(frozen=True, eq=False)
 class PositionSignal:
-    def __init__(
-        self,
-        forecast: Forecast,
-        market: Market,
-        period: Period,
-        solver: Solver,
-    ):
-        self.forecast = forecast
-        self.market   = market
-        self.period   = period
-        self.solver   = solver
+    forecast: Forecast
+    market: Market
+    period: Period
+    solver: Solver
 
     def dump_data(self) -> pd.DataFrame:
         combined = self.combined.copy()
@@ -63,19 +58,6 @@ class PositionSignal:
         # the portfolio solver needs the history from before period.t0 to train on
         return self._to_positions(self.forecast.combined)
 
-    # @cached_property
-    # def portfolio(self) -> pd.DataFrame:
-    #     positions = self._combined_full_history
-    #     df = positions.copy(deep=False)
-    #     df.columns = pd.MultiIndex.from_product([["header"], positions.columns])
-
-    #     w = self.solver.weights(two_lvl_col_df=df)
-    #     w.columns = positions.columns
-
-    #     dm = get_diversification_multiplier(positions, w)
-    #     out = (positions * w).mul(dm, axis=0)
-    #     return self.period.during(out).clip(-PORTFOLIO_MAX_LEVERAGE, PORTFOLIO_MAX_LEVERAGE)
-
     @cached_property
     def portfolio(self) -> pd.DataFrame:
         positions = self._combined_full_history
@@ -92,6 +74,7 @@ class PositionSignal:
         dm = get_diversification_multiplier(returns, w)
         out = (positions * w).mul(dm, axis=0)
         return self.period.during(out).clip(-PORTFOLIO_MAX_LEVERAGE, PORTFOLIO_MAX_LEVERAGE)
+        
     def _to_positions(self, forecast: pd.DataFrame) -> pd.DataFrame:
         pos = forecast / FORECAST_AVG_ABS_VALUE          # no period.during here any more
         tickers = pos.columns.get_level_values(0)

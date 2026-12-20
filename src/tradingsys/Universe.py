@@ -4,7 +4,7 @@ from enum import StrEnum
 from dataclasses import dataclass
 import pandas as pd
 import logging 
-from typing import NewType
+from typing import cast
 
 logger = logging.getLogger(__name__)
 
@@ -14,28 +14,19 @@ class PredefinedUniverse(StrEnum):
     # predefined universes must have a method that generates the list of stocks it represents
     NASDAQ = 'NASDAQ'
 
-@dataclass
+@dataclass(frozen=True)
 class Universe:
-    universe: PredefinedUniverse | None = None 
-    tickers: list[str] | None = None 
+    tickers: tuple[str, ...]
+    universe: PredefinedUniverse | None = None
 
-    def __post_init__(self):
-        if self.tickers is not None: 
-            return 
-        
-        if self.universe is None: 
-            raise ValueError(f'Must provide a universe name or a list of tickers')
-        
-        try: 
-            self.universe = PredefinedUniverse(self.universe)
-        except ValueError: 
-            raise ValueError(f'Unkown predefined universe: {self.universe}')
-
-        try:
-            self.tickers = get_tickers(self.universe)
-        except (NotImplementedError, ValueError) as e:
-            raise RuntimeError(f'Cannot make tickerse from universe: {e}')
-
+    @classmethod
+    def from_config(cls, config: dict, *, validate: bool = True) -> Universe:
+        from .ValidationModels import UniverseValidator, validate_config
+        if validate:
+            validate_config(UniverseValidator, config, source="universe")
+        universe = PredefinedUniverse(config["universe"]) if config.get("universe") else None
+        tickers = config.get("tickers") or get_tickers(universe) # type: ignore 
+        return cls(tuple(tickers), universe)
 
 def get_tickers(universe: PredefinedUniverse) -> list[str]:
     # if isinstance(universe.tickers, list): return universe.tickers

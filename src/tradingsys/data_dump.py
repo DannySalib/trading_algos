@@ -48,7 +48,7 @@ def main():
 
     args = parser.parse_args()
 
-    trading_sys_env = TradingSystemEnvironment.load()
+    trading_sys_env = TradingSystemEnvironment.load(validate=False)
 
     options = DUMPERS if args.data == DumpOption.ALL else {args.data: DUMPERS[args.data]}
 

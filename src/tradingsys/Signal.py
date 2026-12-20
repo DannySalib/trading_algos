@@ -6,18 +6,19 @@ from dataclasses import dataclass
 from typing import Callable, Iterable, cast
 
 from .Market import  Market
-from . import SignalFunctions
+from . import SignalFunctions, util
 
 import pandas as pd 
 
-@dataclass
+@dataclass(frozen=True)
 class Signal[arg_value: int]:
     name: str
     args: dict[str, arg_value | list[arg_value]]
 
-    def __post_init__(self):
-        if not hasattr(SignalFunctions, self.name):
-            raise ValueError(f'Unknown signal name: {self.name}')
+    @classmethod
+    def from_config(cls, config: dict, *, validate: bool = True) -> Signal:
+        from .ValidationModels import SignalValidator
+        return util.from_config(cls, SignalValidator, config, "signal", validate)
 
     @property
     def data_getter(self) -> Callable[[Market], pd.DataFrame]:
