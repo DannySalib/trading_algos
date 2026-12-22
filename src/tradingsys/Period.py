@@ -37,6 +37,13 @@ class Period:
     def pit(self, df: pd.DataFrame):
         return df.shift(periods=LOOK_HORIZON_DAYS)
 
+    def to_series(self):
+        return pd.date_range(
+            start=self.t0,
+            end=self.tf,
+            freq="B"
+        )
+
 
 def convert_to_date[T](t: T) -> date:
     if isinstance(t, date): return t

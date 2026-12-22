@@ -2,7 +2,7 @@
 import pytest
 
 from tradingsys.ValidationModels import ConfigError, validate_config
-from tradingsys.ValidationModels.MacroEconDataAcquisitionClientValidator import MacroEconDataAcquisitionClientValidator
+from tradingsys.ValidationModels._MacroEconDataAcquisitionClientValidator import MacroEconDataAcquisitionClientValidator
 
 
 def test_supported_client():

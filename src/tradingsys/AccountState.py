@@ -1,51 +1,20 @@
-from dataclasses import dataclass
-from decimal import Decimal
-from  typing import Self 
+from __future__ import annotations  
 
-@dataclass(frozen=True, slots=True)
+from dataclasses import dataclass, field 
+from collections import defaultdict 
+from decimal import  Decimal 
+
+@dataclass
 class AccountState:
-    ...
+    cash: Decimal
+    shares: dict[str, Decimal] = field(default_factory=lambda: defaultdict(Decimal))
+    nominal_value: dict[str, Decimal] = field(default_factory=lambda: defaultdict(Decimal))
+
+    def reset_data(self):
+        self.shares.clear()
+        self.nominal_value.clear()
     
-    @classmethod
-    def from_config(cls, config: dict, *, validate: bool = True) -> 'Self':
-        if validate: raise NotImplementedError(...)
-        return cls(**config)
-            
-@dataclass(frozen=True, slots=True)
-class BacktestAccountState(AccountState):
-    # Core balances
-    cash: Decimal = Decimal("0")
-    equity: Decimal = Decimal("0")
-    portfolio_value: Decimal = Decimal("0")
-    buying_power: Decimal = Decimal("0")
-    non_marginable_buying_power: Decimal = Decimal("0")
-
-    # Margin
-    initial_margin: Decimal = Decimal("0")
-    maintenance_margin: Decimal = Decimal("0")
-    multiplier: Decimal = Decimal("1")
-
-    # Trading
-    daytrade_count: int = 0
-    # daytrading_buying_power = 4 * (last_equity - last_maintenance_margin)
-    # https://forum.alpaca.markets/t/daytrading-buying-power-how-to-calculate-it/1700/2
-    daytrading_buying_power: Decimal = Decimal("0")
-    pattern_day_trader: bool = False
-    trading_blocked: bool = False
-    account_blocked: bool = False
-    shorting_enabled: bool = False
-
-    # Positions
-    long_market_value: Decimal = Decimal("0")
-    short_market_value: Decimal = Decimal("0")
-    position_market_value: Decimal = Decimal("0")
-
-    # Fees
-    accrued_fees: Decimal = Decimal("0")
-    pending_reg_taf_fees: Decimal = Decimal("0")
-
-    # Metadata
-    id: str | None = None
-    account_number: str | None = None
-    currency: str = "USD"
-    status: str = "ACTIVE"
+    @property
+    def equity(self):
+        # TODO should we look at yesterdays close instead?
+        return self.cash + sum(self.nominal_value.values(), start=0)

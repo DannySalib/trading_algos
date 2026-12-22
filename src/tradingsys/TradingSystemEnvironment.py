@@ -4,25 +4,27 @@ from dataclasses import dataclass
 from functools import cached_property
 import json 
 from dotenv import load_dotenv
-from typing import  Generator
-from datetime import datetime 
+from datetime import date
+from typing import cast
+
 load_dotenv()
 
 import pandas as pd 
 
+# from ._Portfolio import Portfolio
+# from ._MacroEcon import MacroEcon, MacroEconDataAcquisitionClient
 from .Period import Period
 from .Universe import Universe
 from .Forecast import Forecast
 from .Market import  Market, MarketDataAcquisitionClient
-# from ._MacroEcon import MacroEcon, MacroEconDataAcquisitionClient
 from .Signal import Signal
 from .PositionSignal import PositionSignal
-# from ._Portfolio import Portfolio
 from .Benchmark import BenchmarkTicker
 from .Solver import Solver, MinimumVarianceSolver
-from .ValidationModels import ConfigError
-from .Backtest import Backtest, BacktestAccount
+# from .ValidationModels import ConfigError
+from .BacktestEnvironment import BacktestEnvironment
 from .Fee import Fee
+from .TradeState import TradeState
 
 from .TradingSystemEnvironmentConstants import (
     HOLIDAY_CUSHION_FRAC,
@@ -38,24 +40,9 @@ class TradingSystemEnvironment:
     market_daq_client: MarketDataAcquisitionClient
     # macro_econ_daq_client: MacroEconDataAcquisitionClient
     benchmark_ticker: BenchmarkTicker
-    backtest: Backtest
+    backtest_environment: BacktestEnvironment
     fees: tuple[Fee, ...]
 
-    @classmethod
-    def from_config(cls, config: dict, *, source: str = "config", validate: bool = True) -> TradingSystemEnvironment:
-        if validate:
-            from .ValidationModels import TradingSystemEnvironmentValidator, validate_config
-            validate_config(TradingSystemEnvironmentValidator, config, source)  # once, for everything
-        return cls(
-            period=Period.from_config(config["period"], validate=False),
-            universe=Universe.from_config(config["universe"], validate=False),
-            signals=tuple(Signal.from_config(s, validate=False) for s in config["signals"]),
-            market_daq_client=MarketDataAcquisitionClient.from_config(config["market_daq_client"], validate=False),
-            # macro_econ_daq_client=MacroEconDataAcquisitionClient.from_config(config["macro_econ_daq_client"], validate=not validate),
-            benchmark_ticker=BenchmarkTicker.from_config(config["benchmark_ticker"], validate=False),
-            backtest=Backtest.from_config(config["backtest"], validate=False),
-            fees=tuple(Fee.from_config(f, validate=False) for f in config["fees"])
-        )
     
     @cached_property
     def market(self) -> Market:
@@ -112,17 +99,15 @@ class TradingSystemEnvironment:
         calendar_days = bdays * 7 / 5  # Period.padded counts calendar days TODO  fix this?
         return int(calendar_days * (1 + HOLIDAY_CUSHION_FRAC)) + 1
 
-    def to_state(self) -> Generator[TradeSystemState]:
-        for ts in pd.date_range(
-            start=self.period.t0,
-            end=self.period.tf,
-            freq='D'
-        ):
-            yield TradeSystemState(
+    def simulate_equity(self) -> pd.Series:
+        def get_trade_state(ts: date) -> TradeState:
+            key = pd.Timestamp(ts)
+            return TradeState(
                 ts=ts,
-                ohlcv=self.market.ohlcv_data.loc[ts],
-                portfolio_position_signal=self.position_signal.portfolio.loc[ts]
+                ohlcv=cast(pd.Series, self.market.ohlcv_data.loc[key]),
+                position_signal=cast(pd.Series, self.position_signal.portfolio.loc[key])
             )
+        return self.backtest_environment.simulate_equity(self.period, get_trade_state)
 
     @staticmethod
     def load(path=TRADING_SYSTEM_ENVIRONMENT_LOAD_DEFAULT_PATH, validate: bool = True) -> TradingSystemEnvironment:
@@ -138,10 +123,21 @@ class TradingSystemEnvironment:
         #     raise  # already says exactly what is wrong and where
         except (TypeError, ValueError) as e:
             raise ValueError(f'Cannot initialize trading system environmnet: {e}')        
+    
+    @classmethod
+    def from_config(cls, config: dict, *, source: str = "config", validate: bool = True) -> TradingSystemEnvironment:
+        if validate:
+            from .ValidationModels import TradingSystemEnvironmentValidator, validate_config
+            validate_config(TradingSystemEnvironmentValidator, config, source)  # once, for everything
+        return cls(
+            period=Period.from_config(config["period"], validate=False),
+            universe=Universe.from_config(config["universe"], validate=False),
+            signals=tuple(Signal.from_config(s, validate=False) for s in config["signals"]),
+            market_daq_client=MarketDataAcquisitionClient.from_config(config["market_daq_client"], validate=False),
+            # macro_econ_daq_client=MacroEconDataAcquisitionClient.from_config(config["macro_econ_daq_client"], validate=not validate),
+            benchmark_ticker=BenchmarkTicker.from_config(config["benchmark_ticker"], validate=False),
+            backtest_environment=BacktestEnvironment.from_config(config["backtest"], validate=False),
+            fees=tuple(Fee.from_config(f, validate=False) for f in config["fees"])
+        )
         
-@dataclass(frozen=True, slots=True)
-class TradeSystemState:
-    ts: datetime 
-    ohlcv: pd.Series
-    portfolio_position_signal: pd.Series
 

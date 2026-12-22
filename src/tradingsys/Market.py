@@ -28,6 +28,13 @@ class MarketDataAcquisitionClient(StrEnum):
       from .ValidationModels import MarketDataAcquisitionClientValidator
       return util.from_config(cls, MarketDataAcquisitionClientValidator, config, "market_daq_client", validate)
 
+class MarketLabel:
+  OPEN = "Open"
+  HIGH = "High"
+  LOW = "Low"
+  CLOSE = "Close"
+  VOLUME = "Volume"
+
 @dataclass(frozen=True, eq=False)
 class Market:
   market_daq_client: MarketDataAcquisitionClient
@@ -36,7 +43,7 @@ class Market:
   benchmark_ticker: BenchmarkTicker
 
   @cached_property
-  def ohlcv_data(self) -> pd.DataFrame:
+  def ohlcv_data(self):
       try:
           data_getter = _GETTERS[self.market_daq_client]
       except KeyError as e:
@@ -66,23 +73,23 @@ class Market:
   
   @cached_property
   def open(self) -> pd.DataFrame:
-    return self.ohlcv_data.xs('Open', level=1, axis=1)
+    return self.ohlcv_data.xs(MarketLabel.OPEN, level=1, axis=1)
 
   @cached_property
   def close(self) -> pd.DataFrame:
-    return self.ohlcv_data.xs('Close', level=1, axis=1)
+    return self.ohlcv_data.xs(MarketLabel.CLOSE, level=1, axis=1)
 
   @cached_property
   def high(self) -> pd.DataFrame:
-    return self.ohlcv_data.xs('High', level=1, axis=1)
+    return self.ohlcv_data.xs(MarketLabel.HIGH, level=1, axis=1)
 
   @cached_property
   def low(self)  -> pd.DataFrame: 
-    return self.ohlcv_data.xs('Low', level=1, axis=1)
+    return self.ohlcv_data.xs(MarketLabel.LOW, level=1, axis=1)
 
   @cached_property
   def volume(self) -> pd.DataFrame:
-    return self.ohlcv_data.xs('Volume', level=1, axis=1)
+    return self.ohlcv_data.xs(MarketLabel.VOLUME, level=1, axis=1)
 
   @cached_property
   def log_return(self) -> pd.DataFrame:
