@@ -94,9 +94,8 @@ class PortfolioUpdateTicker(Ticker[TradeState, AccountState]):
         orders = self._order_execution_ticker.on_tick(v.position_signal)
         for o in orders:
             price = Decimal(v.ohlcv.loc[(o.symbol, MarketLabel.CLOSE)])
-            delta = o.qty * price  
-            self._cur.cash -= delta 
+            self._cur.cash -= o.qty *  price 
             self._cur.shares[o.symbol] += o.qty
-            self._cur.nominal_value[o.symbol] = self._cur.shares[o.symbol] * self._cur.shares[o.symbol]
+            self._cur.nominal_value[o.symbol] = self._cur.shares[o.symbol] * price  
 
         return self._cur 
