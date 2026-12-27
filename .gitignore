@@ -17,3 +17,71 @@ Data/
 *notes*
 *tmp*
 _src/
+# Additional data and archives
+*.gz
+*.gzip
+*.zip
+*.tar
+*.parquet
+*.db
+*.sqlite
+*.sqlite3
+
+# Python environments
+venv/
+env/
+ENV/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Caches
+.cache/
+.cache*/
+*cache*
+.tradingsyscache/
+.pytest_cache/
+
+# IDEs
+.vscode/
+.idea/
+
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.json
+tradingsysenv.json
+
+# Streamlit secrets
+.streamlit/secrets.toml
+.streamlit/*secrets*
+
+# Data and outputs
+Data/
+data/
+logs/
+*.log
+test_out.txt
+
+# CSV and compressed data
+*.csv
+*.gz
+*.gzip
+*.zip
+
+# Temporary files
+*notes*
+*tmp*
+*.tmp
+*.bak
+*.swp
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Private source
+_src/
+
