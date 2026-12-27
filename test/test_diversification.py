@@ -292,3 +292,12 @@ def test_ticker_weights_sum_to_one_and_portfolio_is_weights_times_multiplier(env
     expected = env.period.during((positions * w).mul(dm, axis=0))
     expected = expected.clip(-PORTFOLIO_MAX_LEVERAGE, PORTFOLIO_MAX_LEVERAGE)
     pd.testing.assert_frame_equal(ps.portfolio, expected)
+
+def test_solver_handles_groups_that_start_on_different_days():
+    """A ticker that launched later must not leave holes in the other tickers' weights."""
+    rules, solver = make_solver_input()
+    rules.iloc[:110, rules.columns.get_loc("B")] = np.nan
+
+    w = solver.weights(rules)
+
+    assert w.iloc[-200:].notna().all().all()

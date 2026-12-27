@@ -28,11 +28,11 @@ def cut_env(env, request) -> TradingSystemEnvironment:
     dates = env.period.during(prices).index
     cut_date = dates[int(len(dates) * request.param)]
 
-    # It's not obvious here but A cached_property stores its result in the instance's __dict__. 
-    # It isn't a dataclass field, so dataclasses.replace doesn't copy it. 
-    # replace calls __init__ again with only the six fields (period, universe, signals, and so on).
-    cut = dataclasses.replace(env)                 # fresh copy, nothing computed yet
-    cut.market.ohlcv_data = prices.loc[:cut_date]  # pre-fill the cache so the future is never seen
+    # cached_property keeps its result in the object's __dict__. dataclasses.replace only copies
+    # the fields, so the copy starts with an empty cache.
+    cut = dataclasses.replace(env)  # fresh copy, nothing computed yet
+    # Market is frozen (no `market.ohlcv_data = ...`), so pre-fill its cache directly.
+    cut.market.__dict__["ohlcv_data"] = prices.loc[:cut_date]  # the future is never seen
     return cut
 
 

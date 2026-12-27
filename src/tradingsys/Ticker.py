@@ -1,4 +1,3 @@
-
 from typing import Callable, cast 
 from abc import ABC, abstractmethod
 from datetime import date , timedelta
@@ -8,7 +7,7 @@ from dataclasses import replace
 import pandas as  pd 
 
 from .TradeState import TradeState
-from .OrderExecution import  Order, Side
+from .Order import Order, Side, BacktestOrderExecutor
 from .Market import MarketLabel 
 from .AccountState import AccountState 
 
@@ -16,21 +15,31 @@ class Ticker[T, R](ABC):
     @abstractmethod
     def on_tick(self, v: T) -> R: ... 
 
-type positions = pd.Series
+def close_prices(v: TradeState) -> dict[str, Decimal]:
+    close = v.ohlcv.xs(MarketLabel.CLOSE, level=1).dropna()
+    return {cast(str, symbol): Decimal(float(price)) for symbol, price in close.items()}
 
-class PositionDecisionTicker(Ticker[positions, positions]):
-    POSITION_INTERTIA = 0.10 
+class PositionDecisionTicker(Ticker[TradeState, dict[str, Decimal]]):
+    """Decides how many shares to trade. position_signal is the fraction of equity
+    to hold in each ticker (negative = short)."""
+    POSITION_INERTIA = Decimal("0.10")  # trade only if off target by more than 10% of the target
 
-    def __init__(self):
+    def __init__(self, account_state: AccountState):
         super().__init__()
-        self._prev: pd.Series | None = None 
-        self._cur: pd.Series  | None = None 
+        self._account = account_state
 
-    def on_tick(self, v: pd.Series) -> pd.Series:
-        if self._cur is None: self._cur = pd.Series(0.0, v.index, dtype=v.dtype)
-        self._cur, self._prev = v, self._cur 
-        delta = self._cur - self._prev 
-        return delta[delta.abs() >= self.POSITION_INTERTIA]
+    def on_tick(self, v: TradeState) -> dict[str, Decimal]:
+        prices = close_prices(v)
+        equity = self._account.equity
+        trades = {}
+        for symbol, weight in v.position_signal.dropna().items():
+            symbol = cast(str, symbol)
+            if symbol not in prices: continue
+            target = Decimal(float(weight)) * equity / prices[symbol]
+            trade = target - self._account.shares[symbol]  # positive = buy, negative = sell
+            if abs(trade) > self.POSITION_INERTIA * abs(target):
+                trades[symbol] = trade
+        return trades
 
 class DateTicker(Ticker[None, date | None]):
     def __init__(self, t0: date, tf: date):
@@ -53,49 +62,52 @@ class TradeStateTicker(Ticker[date, TradeState | None]):
         try: return self._get_trade_state(v)
         except KeyError: return None 
         
-class OrderTicker(Ticker[positions, list[Order]]):
-    def  __init__(self):
+class OrderTicker(Ticker[TradeState, list[Order]]):
+    """Turns each decided trade into an Order."""
+    def __init__(self, account_state: AccountState):
         super().__init__()
-        self._position_decision = PositionDecisionTicker()
+        self._position_decision = PositionDecisionTicker(account_state)
 
-    def on_tick(self, v: positions) -> list[Order]:
-        pos = self._position_decision.on_tick(v)
-        # pending orders 
+    def on_tick(self, v: TradeState) -> list[Order]:
         return [
-            Order(
-                cast(str, ticker),
-                Decimal(abs(qty)),
-                Side.BUY if qty > 0 else Side.SELL,
-                ts=cast(date, v.name),
-            )
-            for ticker, qty in pos.items()
-            if qty != 0
+            Order(symbol, abs(trade), Side.BUY if trade > 0 else Side.SELL, ts=v.ts)
+            for symbol, trade in self._position_decision.on_tick(v).items()
         ]
 
-class OrderExecutionTicker(Ticker[positions, list[Order]]):
-    def __init__(self):
+class OrderExecutionTicker(Ticker[TradeState, list[Order]]):
+    """Sends the orders and returns the ones that were filled."""
+    def __init__(self, account_state: AccountState):
         super().__init__()
-        self._order_ticker = OrderTicker() 
+        self._order_ticker = OrderTicker(account_state)
+        self._executor = BacktestOrderExecutor()
 
-    def on_tick(self, v: positions) -> list[Order]:
-        # pretend  we send the orders off and they're all successfull
-        execute = lambda _: True 
+    def on_tick(self, v: TradeState) -> list[Order]:
         orders = self._order_ticker.on_tick(v)
-        orders[:] = [o for o in orders if execute(o)]
-        return orders # successfull orders 
+        for order in orders:
+            self._executor.execute(order)  # the backtest fills every order
+        return orders
 
 class PortfolioUpdateTicker(Ticker[TradeState, AccountState]):
-    def  __init__(self, account_state: AccountState):
+    """Revalues the holdings, then books the filled orders."""
+    def __init__(self, account_state: AccountState):
         super().__init__()
-        self._order_execution_ticker = OrderExecutionTicker()
         self._cur = account_state
+        self._order_execution_ticker = OrderExecutionTicker(account_state)
 
-    def on_tick(self, v: TradeState) -> AccountState:        
-        orders = self._order_execution_ticker.on_tick(v.position_signal)
-        for o in orders:
-            price = Decimal(v.ohlcv.loc[(o.symbol, MarketLabel.CLOSE)])
-            self._cur.cash -= o.qty *  price 
-            self._cur.shares[o.symbol] += o.qty
-            self._cur.nominal_value[o.symbol] = self._cur.shares[o.symbol] * price  
+    def on_tick(self, v: TradeState) -> AccountState:
+        account = self._cur
+        prices = close_prices(v)
 
-        return self._cur 
+        # revalue first, so today's orders are sized from today's equity
+        for symbol, shares in account.shares.items():
+            if symbol in prices:
+                account.nominal_value[symbol] = shares * prices[symbol]
+
+        for order in self._order_execution_ticker.on_tick(v):
+            qty = order.qty if order.side is Side.BUY else -order.qty
+            price = prices[order.symbol]
+            account.cash -= qty * price
+            account.shares[order.symbol] += qty
+            account.nominal_value[order.symbol] = account.shares[order.symbol] * price
+
+        return account

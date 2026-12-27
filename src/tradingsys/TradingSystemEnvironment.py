@@ -78,12 +78,6 @@ class TradingSystemEnvironment:
             self.solver,
         )
 
-    # @cached_property
-    # def portfolio(self) -> Portfolio:
-    #     return Portfolio(
-    #         self.order_management_system,
-    #     )
-
     @cached_property
     def solver(self) -> Solver:
         return MinimumVarianceSolver(self.period.padded(self.lookback))
@@ -130,14 +124,14 @@ class TradingSystemEnvironment:
             from .ValidationModels import TradingSystemEnvironmentValidator, validate_config
             validate_config(TradingSystemEnvironmentValidator, config, source)  # once, for everything
         return cls(
-            period=Period.from_config(config["period"], validate=False),
-            universe=Universe.from_config(config["universe"], validate=False),
-            signals=tuple(Signal.from_config(s, validate=False) for s in config["signals"]),
-            market_daq_client=MarketDataAcquisitionClient.from_config(config["market_daq_client"], validate=False),
+            period                  = Period.from_config(config["period"], validate=False),
+            universe                = Universe.from_config(config["universe"], validate=False),
+            signals                 = tuple(Signal.from_config(s, validate=False) for s in config["signals"]),
+            market_daq_client       = MarketDataAcquisitionClient.from_config(config["market_daq_client"], validate=False),
+            benchmark_ticker        = BenchmarkTicker.from_config(config["benchmark_ticker"], validate=False),
+            backtest_environment    = BacktestEnvironment.from_config(config["backtest"], validate=False),
+            fees                    = tuple(Fee.from_config(f, validate=False) for f in config["fees"])
             # macro_econ_daq_client=MacroEconDataAcquisitionClient.from_config(config["macro_econ_daq_client"], validate=not validate),
-            benchmark_ticker=BenchmarkTicker.from_config(config["benchmark_ticker"], validate=False),
-            backtest_environment=BacktestEnvironment.from_config(config["backtest"], validate=False),
-            fees=tuple(Fee.from_config(f, validate=False) for f in config["fees"])
         )
         
 

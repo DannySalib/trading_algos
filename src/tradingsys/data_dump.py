@@ -13,6 +13,7 @@ class DumpOption(StrEnum):
     FORECAST = 'forecast'
     POSITION_SIGNAL = 'position_signal'
     BACKTEST = 'backtest'
+    BENCHMARK = 'benchmark'
 
 def dump_market(trading_sys_env):
     trading_sys_env.period.during(trading_sys_env.market.ohlcv_data).to_csv(
@@ -34,11 +35,17 @@ def dump_backtest(trading_sys_env: TradingSystemEnvironment):
         f'{DATA_DUMP_DIR}/backtest_equity.csv'
     )
 
+def dump_benchmark(trading_sys_env: TradingSystemEnvironment):
+    trading_sys_env.market.benchmark.equity.to_csv(
+        f'{DATA_DUMP_DIR}/benchmark_equity.csv'
+    )
+
 DUMPERS = {
     DumpOption.MARKET: dump_market,
     DumpOption.FORECAST: dump_forecast,
     DumpOption.POSITION_SIGNAL: dump_position_signal,
-    DumpOption.BACKTEST: dump_backtest
+    DumpOption.BACKTEST: dump_backtest,
+    DumpOption.BENCHMARK: dump_benchmark,
 }
 
 

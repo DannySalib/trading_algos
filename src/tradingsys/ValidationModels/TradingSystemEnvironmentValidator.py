@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from itertools import product
 
 from pydantic import field_validator
@@ -12,6 +14,7 @@ from .PeriodValidator import PeriodValidator
 from .SignalValidator import SignalValidator
 from .UniverseValidator import UniverseValidator
 
+type UnimplementedValidator = Any 
 
 class TradingSystemEnvironmentValidator(BaseValidator):
     """The whole tradingsysenv.json. Each key is checked by the validator of the same name."""
@@ -21,6 +24,8 @@ class TradingSystemEnvironmentValidator(BaseValidator):
     market_daq_client: MarketDataAcquisitionClientValidator
     # macro_econ_daq_client: MacroEconDataAcquisitionClientValidator
     benchmark_ticker: BenchmarkTickerValidator
+    backtest: UnimplementedValidator
+    fees: UnimplementedValidator
 
     @field_validator("signals")
     @classmethod

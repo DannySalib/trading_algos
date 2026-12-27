@@ -42,9 +42,8 @@ class Solver(ABC):
                 SOLVER_LOOKBACK_DAYS, SOLVER_GAP_DAYS, SOLVER_STEP_DAYS, DECAY, SOLVER_SHRINKAGE,
             )
 
-        result = pd.concat(data, axis=1)      # already (level0, level1), so no swaplevel
+        result = pd.concat(data, axis=1, sort=True).ffill()  # tickers update weights on different days
         result.columns.names = df.columns.names
-
         result = result.reindex(index=original_index, method="ffill")
         return result 
         
