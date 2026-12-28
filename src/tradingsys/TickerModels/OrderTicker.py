@@ -1,7 +1,7 @@
-from .AccountState import AccountState
+from ..StateModels.AccountState import AccountState
 from .PositionDecisionTicker import PositionDecisionTicker
 from .Ticker import Ticker
-from .TradeState import TradeState
+from ..StateModels.TradeState import TradeState
 from ..Order import Order, Side
 
 class OrderTicker(Ticker[TradeState, list[Order]]):

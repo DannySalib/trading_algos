@@ -1,6 +1,6 @@
-from .AccountState import AccountState
+from ..StateModels.AccountState import AccountState
 from .Ticker import Ticker, close_prices
-from .TradeState import TradeState
+from ..StateModels.TradeState import TradeState
 
 
 from decimal import Decimal

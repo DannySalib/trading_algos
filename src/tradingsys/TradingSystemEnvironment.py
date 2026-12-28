@@ -23,8 +23,8 @@ from .Benchmark import BenchmarkTicker
 from .Solver import Solver, MinimumVarianceSolver
 # from .ValidationModels import ConfigError
 from .BacktestEnvironment import BacktestEnvironment
-from .Fee import Fee
-from .TickerModels.TradeState import TradeState
+from .FeeModels import Fee
+from .StateModels.TradeState import TradeState
 
 from .TradingSystemEnvironmentConstants import (
     HOLIDAY_CUSHION_FRAC,

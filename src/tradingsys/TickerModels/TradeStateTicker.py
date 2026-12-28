@@ -1,5 +1,5 @@
 from tradingsys.TickerModels.Ticker import Ticker
-from tradingsys.TickerModels.TradeState import TradeState
+from tradingsys.StateModels.TradeState import TradeState
 
 
 from datetime import date

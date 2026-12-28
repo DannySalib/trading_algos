@@ -2,7 +2,7 @@ from typing import cast
 from abc import ABC, abstractmethod
 from decimal import Decimal
 
-from .TradeState import TradeState
+from ..StateModels.TradeState import TradeState
 
 from ..Market import MarketLabel 
 

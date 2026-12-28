@@ -11,9 +11,9 @@ import pandas as pd
 
 from .TickerModels.DateTicker import DateTicker
 from .TickerModels.TradeStateTicker import TradeStateTicker
-from .TickerModels.TradeState import TradeState 
+from .StateModels.TradeState import TradeState 
 from .Period import Period
-from .TickerModels.AccountState import AccountState
+from .StateModels.AccountState import AccountState
 from .TickerModels.PortfolioUpdateTicker import PortfolioUpdateTicker
 
 @dataclass(slots=True)

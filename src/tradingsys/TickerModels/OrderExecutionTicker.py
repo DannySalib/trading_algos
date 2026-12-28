@@ -1,7 +1,7 @@
-from .AccountState import AccountState
+from ..StateModels.AccountState import AccountState
 from .OrderTicker import OrderTicker
 from .Ticker import Ticker
-from .TradeState import TradeState
+from ..StateModels.TradeState import TradeState
 from ..Order import BacktestOrderExecutor, Order
 
 class OrderExecutionTicker(Ticker[TradeState, list[Order]]):
