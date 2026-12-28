@@ -24,7 +24,7 @@ from .Solver import Solver, MinimumVarianceSolver
 # from .ValidationModels import ConfigError
 from .BacktestEnvironment import BacktestEnvironment
 from .Fee import Fee
-from .TradeState import TradeState
+from .TickerModels.TradeState import TradeState
 
 from .TradingSystemEnvironmentConstants import (
     HOLIDAY_CUSHION_FRAC,

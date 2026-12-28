@@ -1,0 +1,17 @@
+from typing import cast 
+from abc import ABC, abstractmethod
+from decimal import Decimal
+
+from .TradeState import TradeState
+
+from ..Market import MarketLabel 
+
+class Ticker[T, R](ABC):
+    @abstractmethod
+    def on_tick(self, v: T) -> R: ... 
+
+
+def close_prices(v: TradeState) -> dict[str, Decimal]:
+    close = v.ohlcv.xs(MarketLabel.CLOSE, level=1).dropna()
+    return {cast(str, symbol): Decimal(float(price)) for symbol, price in close.items()}
+

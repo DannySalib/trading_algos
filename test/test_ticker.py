@@ -4,9 +4,9 @@ from decimal import Decimal
 
 import pandas as pd
 
-from tradingsys.AccountState import AccountState
-from tradingsys.Ticker import PortfolioUpdateTicker
-from tradingsys.TradeState import TradeState
+from tradingsys.TickerModels.AccountState import AccountState
+from tradingsys.TickerModels.PortfolioUpdateTicker import PortfolioUpdateTicker
+from tradingsys.TickerModels.TradeState import TradeState
 
 
 def day(price, weight):

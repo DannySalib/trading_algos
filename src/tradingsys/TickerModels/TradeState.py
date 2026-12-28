@@ -1,8 +1,9 @@
-from __future__ import annotations
+import pandas as pd
 
+
+from dataclasses import dataclass
 from datetime import date
-from dataclasses import dataclass 
-import pandas as pd 
+
 
 @dataclass(frozen=True, slots=True)
 class TradeState:

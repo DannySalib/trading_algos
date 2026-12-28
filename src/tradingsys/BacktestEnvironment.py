@@ -9,10 +9,12 @@ from datetime import date
 import numpy as np 
 import pandas as pd 
 
-from .TradeState import TradeState 
+from .TickerModels.DateTicker import DateTicker
+from .TickerModels.TradeStateTicker import TradeStateTicker
+from .TickerModels.TradeState import TradeState 
 from .Period import Period
-from .AccountState import AccountState
-from .Ticker import DateTicker, PortfolioUpdateTicker, TradeStateTicker
+from .TickerModels.AccountState import AccountState
+from .TickerModels.PortfolioUpdateTicker import PortfolioUpdateTicker
 
 @dataclass(slots=True)
 class BacktestEnvironment:
