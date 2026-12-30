@@ -5,7 +5,7 @@ from decimal import Decimal
 import pandas as pd
 
 from tradingsys.StateModels.AccountState import AccountState
-from tradingsys.TickerModels.PortfolioUpdateTicker import PortfolioUpdateTicker
+from tradingsys.TickerModels.BacktestPortfolioTicker import BacktestPortfolioTicker
 from tradingsys.StateModels.TradeState import TradeState
 
 
@@ -15,7 +15,7 @@ def day(price, weight):
 
 
 def updater():
-    return PortfolioUpdateTicker(AccountState(cash=Decimal(1000)))
+    return BacktestPortfolioTicker(AccountState(cash=Decimal(1000)))
 
 
 def test_equity_follows_the_price_without_trading():

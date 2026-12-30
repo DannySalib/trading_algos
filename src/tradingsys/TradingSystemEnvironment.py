@@ -7,6 +7,8 @@ from dotenv import load_dotenv
 from datetime import date
 from typing import cast
 
+from .MarketStructure.MarketDataAcquisitionClient import MarketDataAcquisitionClient
+
 load_dotenv()
 
 import pandas as pd 
@@ -16,7 +18,7 @@ import pandas as pd
 from .Period import Period
 from .Universe import Universe
 from .Forecast import Forecast
-from .Market import  Market, MarketDataAcquisitionClient
+from .MarketStructure.Market import  Market
 from .Signal import Signal
 from .PositionSignal import PositionSignal
 from .Benchmark import BenchmarkTicker
@@ -98,8 +100,9 @@ class TradingSystemEnvironment:
             key = pd.Timestamp(ts)
             return TradeState(
                 ts=ts,
-                ohlcv=cast(pd.Series, self.market.ohlcv_data.loc[key]),
-                position_signal=cast(pd.Series, self.position_signal.portfolio.loc[key])
+                pit_ohlcv=TradeState.create_lookback(self.market.ohlcv_data, ts),
+                pit_volatility=TradeState.create_lookback(self.market.volatility, ts),
+                position_signal=cast(pd.Series, self.position_signal.portfolio.loc[key]),
             )
         return self.backtest_environment.simulate_equity(self.period, get_trade_state)
 

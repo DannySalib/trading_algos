@@ -14,7 +14,7 @@ from .TickerModels.TradeStateTicker import TradeStateTicker
 from .StateModels.TradeState import TradeState 
 from .Period import Period
 from .StateModels.AccountState import AccountState
-from .TickerModels.PortfolioUpdateTicker import PortfolioUpdateTicker
+from .TickerModels.BacktestPortfolioTicker import BacktestPortfolioTicker
 
 @dataclass(slots=True)
 class BacktestEnvironment:
@@ -74,7 +74,7 @@ class BacktestEnvironment:
 
         date_ticker = DateTicker(period.t0, period.tf)
         trade_state_ticker = TradeStateTicker(get_trade_state)
-        updater = PortfolioUpdateTicker(self.state)
+        updater = BacktestPortfolioTicker(self.state)
 
         equity = {}
         while (ts := date_ticker.on_tick()) is not None:

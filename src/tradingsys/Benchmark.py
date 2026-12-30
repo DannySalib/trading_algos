@@ -7,7 +7,8 @@ from dataclasses import dataclass
 
 import pandas as pd 
 
-from . import util
+from .MarketStructure import market_util
+from . import util 
 
 class BenchmarkTicker(StrEnum):
     SPY = "SPY"
@@ -39,15 +40,15 @@ class Benchmark:
 
     @cached_property
     def equity(self) -> pd.Series:
-        return cast(pd.Series, util.equity(self.simple_return))
+        return cast(pd.Series, market_util.equity(self.simple_return))
 
     @cached_property
     def simple_return(self) -> pd.Series:
-        return cast(pd.Series, util.simple_return(self.close))
+        return cast(pd.Series, market_util.simple_return(self.close))
 
     @cached_property
     def log_return(self) -> pd.Series:
-        return cast(pd.Series, util.log_return(self.close))
+        return cast(pd.Series, market_util.log_return(self.close))
 
     def during(self, s: pd.Series) -> pd.Series:
         return s

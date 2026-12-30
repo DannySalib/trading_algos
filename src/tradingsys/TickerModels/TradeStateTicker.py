@@ -6,7 +6,7 @@ from datetime import date
 from typing import Callable
 
 
-class TradeStateTicker(Ticker[date, TradeState | None]):
+class TradeStateTicker(Ticker[[date], TradeState | None]):
     def __init__(self, get_trade_state: Callable[[date], TradeState]):
         super().__init__()
         self._get_trade_state = get_trade_state

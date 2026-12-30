@@ -6,6 +6,8 @@ from joblib import Memory
 
 from .TradingSystemEnvironmentConstants import (
     MEMORY_LOCATION,
+    BDAYS_IN_MONTH,
+    BDAYS_IN_YEAR,
     LIVE
 )
 
@@ -21,14 +23,7 @@ def from_config(cls, validator, config, source, validate):
     if validate: validate_config(validator, config, source)
     return cls(**config) if isinstance(config, dict) else cls(config)
 
-def log_return(close: pd.Series | pd.DataFrame) -> pd.Series | pd.DataFrame:
-    return close.apply(np.log).diff()
 
-def simple_return(close: pd.Series | pd.DataFrame) -> pd.Series | pd.DataFrame:
-    return close.pct_change()
-
-def equity(simple_returns: pd.Series | pd.DataFrame) -> pd.Series | pd.DataFrame:
-    return (1 + simple_returns).cumprod()
 
 
 # TODO

@@ -5,7 +5,7 @@ from itertools import product
 from dataclasses import dataclass
 from typing import Callable, Iterable, cast
 
-from .Market import  Market
+from .MarketStructure.Market import  Market
 from . import SignalFunctions, util
 
 import pandas as pd 

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pydantic import RootModel, field_validator
 
-from ..Market import MarketDataAcquisitionClient
+from ..MarketStructure.MarketDataAcquisitionClient import MarketDataAcquisitionClient
 from .BaseValidator import check_choice
 
 

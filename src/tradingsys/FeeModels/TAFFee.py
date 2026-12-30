@@ -9,8 +9,8 @@ from decimal import Decimal
 @dataclass(slots=True)
 class TAFFee(Fee):
     NAME = "TAF"
+    fee_TAF_cap: Decimal = TradingSystemEnvironmentConstants.FEE_TAF_CAP
     value: Decimal = TradingSystemEnvironmentConstants.FEE_TAF_RATE
-    FEE_TAF_CAP: Decimal = TradingSystemEnvironmentConstants.FEE_TAF_CAP
 
     def apply(self, v):
-        return max(min(super().apply(v), self.FEE_TAF_CAP), Decimal("0.01"))
+        return max(min(super().apply(v), self.fee_TAF_cap), Decimal("0.01"))

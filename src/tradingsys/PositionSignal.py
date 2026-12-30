@@ -5,7 +5,7 @@ from functools import cached_property
 import pandas as pd
 
 from .Forecast import Forecast, ForecastType
-from .Market import Market
+from .MarketStructure.Market import Market
 from .Period import Period
 from .Solver import Solver
 from .diversification import get_diversification_multiplier

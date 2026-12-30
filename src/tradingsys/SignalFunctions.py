@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pandas as pd 
 import numpy as np 
-from .Market import  Market
+from .MarketStructure.Market import  Market
 
 # these functions return functions that take data as an input and data as an output 
 def absolute_momentum(lookback_days: int, skip_days: int):

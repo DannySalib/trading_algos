@@ -7,7 +7,7 @@ from functools import cached_property
 import pandas as pd
 
 from .Signal import Signal
-from .Market import Market
+from .MarketStructure.Market import Market
 from .Solver import Solver
 from .diversification import collapse_from_diversification
 

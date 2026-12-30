@@ -2,7 +2,7 @@
 from functools import cached_property
 
 from ._OrderManagementSystem import OrderManagementSystem
-from .Market import Market 
+from .MarketStructure.Market import Market 
 from .Period import Period
 from .PositionSignal import PositionSignal
 from . import util
