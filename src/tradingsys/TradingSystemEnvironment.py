@@ -25,7 +25,6 @@ from .Benchmark import BenchmarkTicker
 from .Solver import Solver, MinimumVarianceSolver
 # from .ValidationModels import ConfigError
 from .BacktestEnvironment import BacktestEnvironment
-from .FeeModels import Fee
 from .StateModels.TradeState import TradeState
 
 from .TradingSystemEnvironmentConstants import (
@@ -43,7 +42,6 @@ class TradingSystemEnvironment:
     # macro_econ_daq_client: MacroEconDataAcquisitionClient
     benchmark_ticker: BenchmarkTicker
     backtest_environment: BacktestEnvironment
-    fees: tuple[Fee, ...]
 
     
     @cached_property
@@ -133,7 +131,6 @@ class TradingSystemEnvironment:
             market_daq_client       = MarketDataAcquisitionClient.from_config(config["market_daq_client"], validate=False),
             benchmark_ticker        = BenchmarkTicker.from_config(config["benchmark_ticker"], validate=False),
             backtest_environment    = BacktestEnvironment.from_config(config["backtest"], validate=False),
-            fees                    = tuple(Fee.from_config(f, validate=False) for f in config["fees"])
             # macro_econ_daq_client=MacroEconDataAcquisitionClient.from_config(config["macro_econ_daq_client"], validate=not validate),
         )
         

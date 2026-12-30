@@ -21,34 +21,22 @@ class AbdiRanaldoModel(BaseSlippageModel):
         closes: pd.Series
     ) -> float:
         """
-        Estimates the bid-ask spread using the Abdi-Ranaldo method.
+        Estimates the bid-ask spread in dollars using the Abdi-Ranaldo method.
         """
-        spread, _ = abdi_ranaldo_spread_estimator(highs, lows, closes)
-        return spread
+        spread = abdi_ranaldo_spread_estimator(highs, lows, closes)
+        return float(spread * closes.iloc[-1])
 
 def abdi_ranaldo_spread_estimator(
     highs: pd.Series,
     lows: pd.Series,
     closes: pd.Series
-) -> tuple[float, float]:
-    k1 = 4 * np.log(2)  # Constant used in the model
+) -> float:
+    """
+    Abdi & Ranaldo (2017): s^2 = 4 E[(c_t - eta_t)(c_t - eta_t+1)] on log prices.
+    Returns the spread as a fraction of price.
+    """
+    c = np.log(closes)
+    eta = (np.log(highs) + np.log(lows)) / 2  # log mid-range
 
-    # Calculate η_t = (high + low)/2 for each day
-    eta = (highs + lows) / 2
-
-    # Calculate variance of η changes
-    eta_changes = eta.diff().dropna()
-    var_eta_changes = eta_changes.var()
-
-    # Estimate efficient price variance
-    efficient_variance = var_eta_changes / (2 - k1/2)
-
-    # Calculate variance of close vs average etas
-    eta_avg = (eta + eta.shift(-1)) / 2  # (η_t + η_{t+1})/2
-    close_vs_eta = closes - eta_avg
-    var_close_eta = close_vs_eta.dropna().var()
-
-    # Solve for spread
-    spread = np.sqrt(4 * (var_close_eta - (0.5 + k1/8) * efficient_variance))
-
-    return spread, efficient_variance
+    squared_spread = 4 * ((c - eta) * (c - eta.shift(-1))).mean()  # last row has no t+1
+    return np.sqrt(max(squared_spread, 0))

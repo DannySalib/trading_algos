@@ -6,6 +6,7 @@ from decimal import Decimal
 FEE_SEC_RATE = Decimal("20.60") / Decimal("1000000")
 FEE_TAF_RATE = Decimal("0.000195")
 FEE_TAF_CAP = Decimal("9.79")
+FEE_CAT_RATE = Decimal("0.000003")
 
 ### ========= PORTFOLIO ========= ### 
 # Portfolio's target volatility 

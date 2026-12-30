@@ -1,5 +1,5 @@
 
-from .Ticker import Ticker, close_prices
+from .Ticker import Ticker
 from ..StateModels import TradeState, AccountState
 
 
@@ -17,7 +17,7 @@ class PositionDecisionTicker(Ticker[[TradeState], dict[str, Decimal]]):
         self._account = account_state
 
     def on_tick(self, t: TradeState) -> dict[str, Decimal]:
-        prices = close_prices(t)
+        prices = t.get_close_prices()
         equity = self._account.equity
         trades = {}
         for symbol, weight in t.position_signal.dropna().items():

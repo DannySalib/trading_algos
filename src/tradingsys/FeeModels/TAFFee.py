@@ -12,5 +12,5 @@ class TAFFee(Fee):
     fee_TAF_cap: Decimal = TradingSystemEnvironmentConstants.FEE_TAF_CAP
     value: Decimal = TradingSystemEnvironmentConstants.FEE_TAF_RATE
 
-    def apply(self, v):
-        return max(min(super().apply(v), self.fee_TAF_cap), Decimal("0.01"))
+    def apply(self, qty, price):
+        return min(qty * self.value, self.fee_TAF_cap)  # per share, not per dollar

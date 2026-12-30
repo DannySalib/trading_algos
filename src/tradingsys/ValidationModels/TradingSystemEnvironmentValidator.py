@@ -25,7 +25,6 @@ class TradingSystemEnvironmentValidator(BaseValidator):
     # macro_econ_daq_client: MacroEconDataAcquisitionClientValidator
     benchmark_ticker: BenchmarkTickerValidator
     backtest: UnimplementedValidator
-    fees: UnimplementedValidator
 
     @field_validator("signals")
     @classmethod
