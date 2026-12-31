@@ -5,7 +5,8 @@ from typing import Self, Callable, cast
 from decimal import Decimal
 from collections import defaultdict
 from datetime import date
-
+import logging
+from time import perf_counter
 import numpy as np 
 import pandas as pd 
 
@@ -15,6 +16,8 @@ from .StateModels.TradeState import TradeState
 from .Period import Period
 from .StateModels.AccountState import AccountState
 from .TickerModels.BacktestPortfolioTicker import BacktestPortfolioTicker
+
+log = logging.getLogger(__name__)
 
 @dataclass(slots=True)
 class BacktestEnvironment:
@@ -72,16 +75,28 @@ class BacktestEnvironment:
             get_trade_state: Callable[[date], TradeState],
         ) -> pd.Series:
 
+        log.debug("Initializing tickers for backtest")
         date_ticker = DateTicker(period.t0, period.tf)
         trade_state_ticker = TradeStateTicker(get_trade_state)
         updater = BacktestPortfolioTicker(self.state)
 
+        start_equity = float(self.state.equity)
+        log.info("Backtesting %s from $%s", period, f"{start_equity:,.2f}")
         equity = {}
+        days = 0
+        start = perf_counter()
         while (ts := date_ticker.on_tick()) is not None:
             trade_state = trade_state_ticker.on_tick(ts)
             if trade_state is not None:
                 self.state = updater.on_tick(trade_state)
+                days += 1
             equity[ts] = float(self.state.equity)
+        end_equity = float(self.state.equity)
+        log.info("Backtest done in %.1fs: %d trading days, %d fills, fees $%s, "
+                 "equity $%s -> $%s (%+.2f%%)",
+                 perf_counter() - start, days, updater.total_fills,
+                 f"{updater.total_fees:,.2f}", f"{start_equity:,.2f}", f"{end_equity:,.2f}",
+                 (end_equity / start_equity - 1) * 100 if start_equity else 0)
         return pd.Series(equity, dtype=float)  
     
     @classmethod

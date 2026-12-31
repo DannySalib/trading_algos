@@ -1,9 +1,13 @@
 import argparse
 import os
 from enum import StrEnum
+import logging
 
+from . import util
 from .TradingSystemEnvironment import TradingSystemEnvironment
 from .TradingSystemEnvironmentConstants import DATA_DUMP_DIR
+
+log = logging.getLogger("tradingsys.data_dump")  # __name__ is "__main__" under -m
 
 os.makedirs(DATA_DUMP_DIR, exist_ok=True)
 
@@ -61,12 +65,14 @@ def main():
 
     args = parser.parse_args()
 
+    log.debug("Loading Trading System Environment")
     trading_sys_env = TradingSystemEnvironment.load(validate=False)
 
     options = DUMPERS if args.data == DumpOption.ALL else {args.data: DUMPERS[args.data]}
 
-    for dumper in options.values():
-        dumper(trading_sys_env)
+    for name, dumper in options.items():
+        with util.stage(log, f"Dumping {name} to {DATA_DUMP_DIR}"):
+            dumper(trading_sys_env)
 
 
 if __name__ == '__main__':

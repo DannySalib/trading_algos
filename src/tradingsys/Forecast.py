@@ -2,10 +2,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
+import logging
 from functools import cached_property
 
 import pandas as pd
 
+from . import util
 from .Signal import Signal
 from .MarketStructure.Market import Market
 from .Solver import Solver
@@ -16,6 +18,8 @@ from .TradingSystemEnvironmentConstants import (
     FORECAST_SCALAR_READY_LOOKBACK_DAYS,
     FORECAST_LIMIT
 )
+
+log = logging.getLogger(__name__)
 
 class ForecastType(StrEnum):
     RAW = "raw"
@@ -54,33 +58,39 @@ class Forecast:
             - Average absolute forecast must be 10.
             - Clip to [-20, 20].
         """
-        df = pd.concat(
-            [s.data_getter(self.market) for s in self.signals],
-            axis=1,
-            verify_integrity=True,
-        )
+        self.market.volatility  # load market data first, so it is timed on its own
+        with util.stage(log, f"Raw forecasts from {len(self.signals)} signals"):
+            df = pd.concat(
+                [s.data_getter(self.market) for s in self.signals],
+                axis=1,
+                verify_integrity=True,
+            )
 
-        signal_variations = df.columns.get_level_values(1)
+            signal_variations = df.columns.get_level_values(1)
 
-        vola_df = pd.concat(
-            {
-                sv: self.market.volatility
-                for sv in signal_variations
-            },
-            axis=1,
-        ).swaplevel(0, 1, axis=1)
+            vola_df = pd.concat(
+                {
+                    sv: self.market.volatility
+                    for sv in signal_variations
+                },
+                axis=1,
+            ).swaplevel(0, 1, axis=1)
 
-        df /= vola_df
+            df /= vola_df
 
-        avg_abs = df.abs().expanding(FORECAST_SCALAR_READY_LOOKBACK_DAYS).mean()
-        scalar = FORECAST_AVG_ABS_VALUE / avg_abs.where(avg_abs > 0)
+            avg_abs = df.abs().expanding(FORECAST_SCALAR_READY_LOOKBACK_DAYS).mean()
+            scalar = FORECAST_AVG_ABS_VALUE / avg_abs.where(avg_abs > 0)
 
-        return (df * scalar).clip(-FORECAST_LIMIT, FORECAST_LIMIT)
+            return (df * scalar).clip(-FORECAST_LIMIT, FORECAST_LIMIT)
     
     @cached_property
     def combined(self) -> pd.DataFrame:
         # Forecast diversification multiplier:
         # 1 / (w.T @ H @ w)
-        w = self.solver.weights(self.raw)
-        df = collapse_from_diversification(self.raw, w)
-        return df.clip(-FORECAST_LIMIT, FORECAST_LIMIT)
+        raw = self.raw
+        with util.stage(log, "Combining forecasts"):
+            w = self.solver.weights(raw)
+            df = collapse_from_diversification(raw, w).clip(-FORECAST_LIMIT, FORECAST_LIMIT)
+        log.info("Combined forecast: average strength %.1f (target %d)",
+                 df.abs().stack().mean(), FORECAST_AVG_ABS_VALUE)
+        return df

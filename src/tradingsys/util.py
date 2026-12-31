@@ -1,5 +1,7 @@
 
+from contextlib import contextmanager
 from functools import reduce
+from time import perf_counter
 import pandas as pd 
 import numpy as np 
 from joblib import Memory
@@ -13,6 +15,14 @@ from .TradingSystemEnvironmentConstants import (
 
 memory = Memory(MEMORY_LOCATION, verbose=0)
 if LIVE: memory.clear(warn=True)
+
+@contextmanager
+def stage(log, name: str):
+    """Log when a stage starts and how long it took."""
+    log.info("%s...", name)
+    start = perf_counter()
+    yield
+    log.info("%s done in %.1fs", name, perf_counter() - start)
 
 def pipe(value, *funcs):
   return reduce(lambda acc, f: f(acc), funcs, value)

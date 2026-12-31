@@ -44,6 +44,9 @@ class Period:
             freq="B"
         )
 
+    def __repr__(self):
+        return f"[{self.t0.strftime(DT_FMT)}, {self.tf.strftime(DT_FMT)}]"
+
 
 def convert_to_date[T](t: T) -> date:
     if isinstance(t, date): return t

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from functools import cached_property
 import asyncio 
+import logging
 from dataclasses import dataclass
 from datetime import date   
 from typing import cast 
@@ -21,6 +22,8 @@ from . import market_util
 from ..TradingSystemEnvironmentConstants import (
    BDAYS_IN_YEAR,
 )
+
+log = logging.getLogger(__name__)
 
 @dataclass(frozen=True, eq=False)
 class Market:
@@ -42,11 +45,19 @@ class Market:
 
       tickers = tuple(tickers) if benchmark in tickers else (*tickers, benchmark)
 
-      return get_data(
-          tickers,
-          self.period.t0,
-          self.period.tf,
-      )
+      with util.stage(log, f"Market data for {len(tickers)} tickers (no fetch lines = cached)"):
+          data = get_data(
+              tickers,
+              self.period.t0,
+              self.period.tf,
+          )
+
+      close = market_util.close(data)
+      log.info("Market data: %d days x %d tickers", *close.shape)
+      missing = close.columns[close.isna().all()].tolist()
+      if missing:
+          log.warning("No prices for %d tickers: %s", len(missing), ", ".join(missing[:10]))
+      return data
 
   @cached_property
   def benchmark(self) -> Benchmark:

@@ -1,9 +1,11 @@
 from dataclasses import dataclass
 from enum import StrEnum
 from functools import cached_property
+import logging
 
 import pandas as pd
 
+from . import util
 from .Forecast import Forecast, ForecastType
 from .MarketStructure.Market import Market
 from .Period import Period
@@ -16,6 +18,8 @@ from .TradingSystemEnvironmentConstants import (
     PORTFOLIO_VOLATILITY_TARGET,
 )
 
+
+log = logging.getLogger(__name__)
 
 class PositionSignalType(StrEnum):
     COMBINED = "combined"
@@ -62,18 +66,22 @@ class PositionSignal:
     def portfolio(self) -> pd.DataFrame:
         positions = self._combined_full_history
 
-        # P&L of each ticker's own strategy: yesterday's position x today's return
-        returns = self.period.pit(positions) * self.market.simple_return.reindex_like(positions)
+        with util.stage(log, "Portfolio positions"):
+            # P&L of each ticker's own strategy: yesterday's position x today's return
+            returns = self.period.pit(positions) * self.market.simple_return.reindex_like(positions)
 
-        df = returns.copy()
-        df.columns = pd.MultiIndex.from_product([["header"], returns.columns])
+            df = returns.copy()
+            df.columns = pd.MultiIndex.from_product([["header"], returns.columns])
 
-        w = self.solver.weights(two_lvl_col_df=df)
-        w.columns = returns.columns
+            w = self.solver.weights(two_lvl_col_df=df)
+            w.columns = returns.columns
 
-        dm = get_diversification_multiplier(returns, w)
-        out = (positions * w).mul(dm, axis=0)
-        return self.period.during(out).clip(-PORTFOLIO_MAX_LEVERAGE, PORTFOLIO_MAX_LEVERAGE)
+            dm = get_diversification_multiplier(returns, w)
+            out = (positions * w).mul(dm, axis=0)
+            out = self.period.during(out).clip(-PORTFOLIO_MAX_LEVERAGE, PORTFOLIO_MAX_LEVERAGE)
+        log.info("Portfolio positions: average gross exposure %.2f",
+                 out.abs().sum(axis=1).mean())
+        return out
         
     def _to_positions(self, forecast: pd.DataFrame) -> pd.DataFrame:
         pos = forecast / FORECAST_AVG_ABS_VALUE          # no period.during here any more

@@ -13,6 +13,7 @@ from typing import Callable, Mapping
 from functools import cached_property
 from enum import StrEnum
 import asyncio
+import logging
 
 import numpy as np
 import pandas as pd 
@@ -20,6 +21,8 @@ import pandas as pd
 from .FRED import Observation, get_FRED_macro_econ_data
 from .Period import Period
 from . import util
+
+log = logging.getLogger(__name__)
 
 class MacroEconDataAcquisitionClient(StrEnum):
     FRED = "FRED"
@@ -44,12 +47,14 @@ class  MacroEcon:
           # schema_version only exists to invalidate stale joblib entries
           return asyncio.run(data_getter(t0, tf))
 
-      data = get_data(
-          data_getter,
-          self._period.t0,
-          self._period.tf,
-          _CACHE_SCHEMA_VERSION,
-      )
+      with util.stage(log, "Macro data (no fetch lines = cached)"):
+          data = get_data(
+              data_getter,
+              self._period.t0,
+              self._period.tf,
+              _CACHE_SCHEMA_VERSION,
+          )
+      log.info("Macro data: %d series", len(data))
 
       return transform_macro_econ_data(data, self._period)
 
