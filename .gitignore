@@ -53,7 +53,7 @@ __pycache__/
 *.pem
 *.key
 secrets.json
-tradingsysenv.json
+*tradingsysenv*.json
 
 # Streamlit secrets
 .streamlit/secrets.toml

@@ -8,8 +8,6 @@ from datetime import date
 from typing import cast
 import logging
 
-from .MarketStructure.MarketDataAcquisitionClient import MarketDataAcquisitionClient
-
 load_dotenv()
 
 import pandas as pd 
@@ -19,14 +17,15 @@ import pandas as pd
 from .Period import Period
 from .Universe import Universe
 from .Forecast import Forecast
-from .MarketStructure.Market import  Market
+from .MarketStructure import Market, MarketDataAcquisitionClient
 from .Signal import Signal
 from .PositionSignal import PositionSignal
 from .Benchmark import BenchmarkTicker
 from .Solver import Solver, MinimumVarianceSolver
 # from .ValidationModels import ConfigError
 from .BacktestEnvironment import BacktestEnvironment
-from .StateModels.TradeState import TradeState
+from .StateModels import TradeState
+from .BrokerModels import AlpacaBroker, Broker
 
 from .TradingSystemEnvironmentConstants import (
     HOLIDAY_CUSHION_FRAC,
@@ -52,7 +51,7 @@ class TradingSystemEnvironment:
         log.debug("Initializing Market")
         return Market(
             self.market_daq_client,
-            self.universe,
+            self.get_tradeable_equities(),
             self.period.padded(self.lookback),
             self.benchmark_ticker,
         )
@@ -88,6 +87,16 @@ class TradingSystemEnvironment:
     @cached_property
     def solver(self) -> Solver:
         return MinimumVarianceSolver(self.period.padded(self.lookback))
+
+    @cached_property
+    def broker(self) -> Broker:
+        return AlpacaBroker()
+
+    def get_tradeable_equities(self):
+        tradeable, unavailable = self.broker.get_tradeable_equities(self.universe.tickers)
+        if unavailable:
+            log.info(f"Cannot trade on equities: {unavailable}")
+        return tradeable
 
     @property
     def lookback(self) -> int:

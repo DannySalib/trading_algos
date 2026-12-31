@@ -28,7 +28,7 @@ log = logging.getLogger(__name__)
 @dataclass(frozen=True, eq=False)
 class Market:
   market_daq_client: MarketDataAcquisitionClient
-  universe: Universe
+  tickers: list[str]
   period: Period
   benchmark_ticker: BenchmarkTicker
 
@@ -40,12 +40,11 @@ class Market:
       def get_data(tickers: list[str], t0: date, tf: date):
           return asyncio.run(data_getter(tickers, t0, tf))
 
-      tickers = self.universe.tickers
       benchmark = self.benchmark_ticker.name
 
-      tickers = tuple(tickers) if benchmark in tickers else (*tickers, benchmark)
+      tickers = tuple(self.tickers) if benchmark in self.tickers else (*self.tickers, benchmark)
 
-      with util.stage(log, f"Market data for {len(tickers)} tickers (no fetch lines = cached)"):
+      with util.stage(log, f"Market data for {len(tickers)} tickers"):
           data = get_data(
               tickers,
               self.period.t0,
